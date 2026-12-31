@@ -228,10 +228,16 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
-    flex-wrap: wrap;
+    gap: 12px;
+    flex-wrap: nowrap;
+    min-height: 54px;
   }
 
+  .caption-text {
+    flex: 1;
+    min-width: 0;
+    line-height: 1.4;
+  }
   .caption-text strong { color: var(--ink); }
 
   .toggle-label {
@@ -242,6 +248,8 @@
     color: var(--muted);
     cursor: pointer;
     user-select: none;
+    flex-shrink: 0;
+    white-space: nowrap;
   }
   .toggle-label input { accent-color: var(--accent); cursor: pointer; }
 
@@ -1929,22 +1937,22 @@
       weirStatusPill.textContent = '淹沒石牆・魚群覓食';
       weirStatusPill.className = 'status-pill high';
       tideCaption.innerHTML = '<strong>滿潮：</strong>海水到達最高點，潮間帶完全被海水覆蓋。';
-      weirCaption.innerHTML = '<strong>滿潮時：</strong>水位完全淹過玄武岩石牆，大量魚群游進雙心石滬內。';
+      weirCaption.innerHTML = '<strong>滿潮時：</strong>水位淹過玄武岩石牆，魚群游進雙心石滬內。';
     } else if (info.key === 'low') {
       weirStatusPill.textContent = '石牆露出・巡滬捕魚';
       weirStatusPill.className = 'status-pill low';
       tideCaption.innerHTML = '<strong>乾潮：</strong>海水退至最低點，潮間帶露出，螃蟹出來活動！';
-      weirCaption.innerHTML = '<strong>乾潮時：</strong>水面低於石牆，魚來不及游出就被困在石滬裡，漁民可進場捕撈。';
+      weirCaption.innerHTML = '<strong>乾潮時：</strong>水面低於石牆，魚受困於石滬內，漁民可捕撈。';
     } else if (info.key === 'rising') {
       weirStatusPill.textContent = '漲潮引魚・順伸腳入滬';
       weirStatusPill.className = 'status-pill rising';
       tideCaption.innerHTML = '<strong>漲潮：</strong>海水水位逐漸上升，魚群隨潮水向岸邊游動。';
-      weirCaption.innerHTML = '<strong>漲潮時：</strong>魚群沿著長長的「伸腳」石堤游進外滬房與內滬房。';
+      weirCaption.innerHTML = '<strong>漲潮時：</strong>魚群順著「伸腳」石堤游進外滬房與內滬房。';
     } else {
       weirStatusPill.textContent = '退潮關門・魚群受困';
       weirStatusPill.className = 'status-pill falling';
       tideCaption.innerHTML = '<strong>退潮：</strong>海水水位逐漸下降，潮間帶開始慢慢露出水面。';
-      weirCaption.innerHTML = '<strong>退潮時：</strong>石牆漸漸高出水面，圓弧「滬門」擋住退路，魚群被困在滬房中。';
+      weirCaption.innerHTML = '<strong>退潮時：</strong>石牆露出水面，「滬門」擋住退路，魚群受困。';
     }
 
     timeReadout.textContent = formatTideClock();
