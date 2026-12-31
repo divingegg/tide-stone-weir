@@ -377,12 +377,13 @@
       <div class="live-story" id="liveStory">
         <strong>漲潮時：</strong>海水上升淹過潮間帶，魚群順著「伸腳」游進雙心滬房覓食。
       </div>
-      <div class="controls-tip">滑鼠拖曳旋轉視角・滾輪縮放・右鍵平移・點擊下方切換「水下潛水／剖面／跟隨魚群」</div>
+      <div class="controls-tip">滑鼠拖曳旋轉視角・滾輪縮放・右鍵平移・點擊下方切換「水下潛水／剖面／潮間帶」</div>
     </div>
 
     <div class="right-stack">
       <div class="top-actions">
         <a class="mode-link" href="./index.html" title="切換回 2D 課本雙圖對照版">📐 2D 雙圖版</a>
+        <a class="mode-link" href="./dive-weir.html" title="切換至第一人稱潛水探索雙心石滬">🤿 潛水探索版</a>
         <button class="panel-toggle" id="togglePanelBtn">▾ 學習面板</button>
         <button class="btn-quiz" id="openQuizBtn">小測驗(4題)</button>
       </div>
@@ -450,7 +451,6 @@
       <button class="cam-btn" data-cam="section">海岸剖面</button>
       <button class="cam-btn" data-cam="underwater">水下石滬潛水</button>
       <button class="cam-btn" data-cam="intertidal">潮間帶近景</button>
-      <button class="cam-btn" data-cam="follow">跟隨一隻魚</button>
     </div>
 
     <div class="bar-group">
@@ -555,7 +555,7 @@ const TERMS = {
   flood: {
     title: '漲潮',
     desc: '海水水位從乾潮逐漸上升到滿潮的過程，約需 6 小時 12 分半。魚群隨海流向岸邊與石滬內游動。',
-    tip: '💡 觀察技巧：切換「水下石滬潛水」或「跟隨一隻魚」，可近距離看魚群如何順潮游進石滬！',
+    tip: '💡 觀察技巧：切換「水下石滬潛水」或「潮間帶近景」，可近距離看魚群如何順潮游進石滬！',
   },
   ebb: {
     title: '退潮',
@@ -2081,19 +2081,6 @@ let camTransition = null;
 function setCameraPreset(key) {
   state.camPreset = key;
   document.querySelectorAll('.cam-btn').forEach(b => b.classList.toggle('active', b.dataset.cam === key));
-  if (key === 'follow') {
-    // Cycle deterministically through all 3 species (玳瑁石斑 -> 臭肚魚 -> 丁香魚) on each click!
-    const order = ['grouper', 'rabbitfish', 'anchovy'];
-    state.followCycle = ((state.followCycle ?? -1) + 1) % order.length;
-    const targetSp = order[state.followCycle];
-    const candidates = allFishAgents.map((a, i) => ({ a, i })).filter(x => x.a.role !== 'sea' && x.a.species === targetSp);
-    const pick = candidates[Math.floor(Math.random() * candidates.length)];
-    state.followFishIdx = pick ? pick.i : 0;
-    const f = allFishAgents[state.followFishIdx];
-    liveStory.innerHTML = `<strong>正在跟隨：${f.speciesName}</strong>`;
-    camTransition = null;
-    return;
-  }
   const p = CAM_PRESETS[key];
   if (p) {
     camTransition = {
@@ -2207,10 +2194,7 @@ function syncUI() {
   phaseBadge.textContent = info.name;
   phaseBadge.className = `phase-badge ${info.cls}`;
 
-  if (state.camPreset === 'follow') {
-    const f = allFishAgents[state.followFishIdx];
-    if (f) liveStory.innerHTML = `<strong>正在跟隨：${f.speciesName}</strong>`;
-  } else if (info.key === 'high') {
+  if (info.key === 'high') {
     liveStory.innerHTML = '<strong>滿潮時：</strong>海水到達最高點並淹沒玄武岩石牆，丁香魚、臭肚魚與玳瑁石斑順潮游進雙心石滬。';
   } else if (info.key === 'low') {
     liveStory.innerHTML = '<strong>乾潮時：</strong>水位退至最低、石牆露出水面，外滬房與內滬房水池內皆困住受困魚群，漁民可進場捕撈。';
@@ -2408,14 +2392,8 @@ function animate(ts) {
   }
   bubGeo.attributes.position.needsUpdate = true;
 
-  // Smooth Camera Transitions & Follow-Fish Mode
-  if (state.camPreset === 'follow') {
-    const f = allFishAgents[state.followFishIdx] || allFishAgents[0];
-    const desiredTarget = new THREE.Vector3(f.x, f.y, f.z);
-    const offset = new THREE.Vector3(-Math.cos(f.yaw) * 2.4, 0.55, Math.sin(f.yaw) * 2.4);
-    camera.position.lerp(desiredTarget.clone().add(offset), Math.min(1, dt * 3.4));
-    controls.target.lerp(desiredTarget, Math.min(1, dt * 5.2));
-  } else if (camTransition) {
+  // Smooth Camera Transitions
+  if (camTransition) {
     camTransition.t = Math.min(1, camTransition.t + dt * 1.5);
     const ease = 1 - Math.pow(1 - camTransition.t, 3);
     camera.position.lerpVectors(camTransition.startPos, camTransition.endPos, ease);

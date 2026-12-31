@@ -1,0 +1,1265 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>潛入雙心石滬｜第一人稱潮汐潛水探索</title>
+<style>
+  :root {
+    --glass: rgba(4, 24, 36, 0.62);
+    --glass-strong: rgba(3, 18, 28, 0.84);
+    --border: rgba(135, 232, 235, 0.25);
+    --mint: #5eead4;
+    --sky: #38bdf8;
+    --amber: #fbbf24;
+    --ink: #eefcff;
+    --muted: #9bc5d2;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #021822;
+    font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+    color: var(--ink);
+    user-select: none;
+  }
+
+  #gl-wrap { position: fixed; inset: 0; width: 100vw; height: 100vh; }
+  #gl-wrap canvas { display: block; width: 100%; height: 100%; }
+
+  /* Start / Pause Frosted Menu (Abyssal Garden style!) */
+  #menu-overlay {
+    position: fixed; inset: 0; z-index: 30;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(2, 18, 28, 0.42);
+    backdrop-filter: blur(10px);
+    transition: opacity 0.4s ease;
+    padding: 20px;
+  }
+  #menu-overlay.hidden { opacity: 0; pointer-events: none; }
+
+  .menu-card {
+    max-width: 520px; width: 100%;
+    background: var(--glass-strong);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 28px 30px;
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55);
+    text-align: center;
+    display: flex; flex-direction: column; gap: 16px;
+  }
+  .menu-card h1 {
+    font-size: 26px; font-weight: 800; letter-spacing: 1px;
+    background: linear-gradient(135deg, #e0faff, #5eead4);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .menu-sub {
+    font-size: 13.5px; color: var(--muted); line-height: 1.6;
+  }
+  .btn-dive {
+    border: none;
+    background: linear-gradient(135deg, #0d9488, #0284c7);
+    color: #fff;
+    font-family: inherit; font-size: 16px; font-weight: 800;
+    padding: 13px 28px; border-radius: 999px; cursor: pointer;
+    box-shadow: 0 8px 28px rgba(13, 148, 136, 0.45);
+    letter-spacing: 1px;
+    transition: transform 0.18s ease, filter 0.18s ease;
+  }
+  .btn-dive:hover { transform: translateY(-2px) scale(1.02); filter: brightness(1.08); }
+
+  .keys-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px;
+    text-align: left; font-size: 12.5px; color: var(--muted);
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(135,232,235,0.14);
+    border-radius: 12px; padding: 12px 14px;
+  }
+  .keys-grid kbd {
+    display: inline-block; padding: 1px 6px; border-radius: 5px;
+    background: rgba(94, 234, 212, 0.16); border: 1px solid rgba(94, 234, 212, 0.35);
+    color: #ccfbf1; font-family: inherit; font-size: 11.5px; font-weight: 700;
+    margin-right: 4px;
+  }
+
+  .menu-links {
+    display: flex; justify-content: center; gap: 10px; flex-wrap: wrap;
+    font-size: 12.5px;
+  }
+  .menu-links a {
+    color: var(--mint); text-decoration: none;
+    border: 1px solid var(--border); padding: 5px 12px; border-radius: 999px;
+    background: rgba(255,255,255,0.04);
+    transition: background 0.15s ease;
+  }
+  .menu-links a:hover { background: rgba(94, 234, 212, 0.18); }
+
+  /* Ultra-Minimal In-Dive HUD (Abyssal Garden style!) */
+  .dive-hud {
+    position: fixed; inset: 0; pointer-events: none; z-index: 15;
+    padding: 16px 20px;
+    display: flex; flex-direction: column; justify-content: space-between;
+  }
+
+  .hud-top {
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;
+  }
+
+  .tide-pill {
+    pointer-events: auto;
+    display: inline-flex; align-items: center; gap: 10px;
+    background: var(--glass); backdrop-filter: blur(10px);
+    border: 1px solid var(--border); border-radius: 999px;
+    padding: 7px 14px; font-size: 13px; font-weight: 700;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+  }
+  .tide-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--sky); }
+  .tide-dot.low { background: var(--amber); box-shadow: 0 0 10px var(--amber); }
+  .tide-dot.high { background: var(--mint); box-shadow: 0 0 10px var(--mint); }
+
+  .tide-switch-btn {
+    border: 1px solid rgba(94, 234, 212, 0.4);
+    background: rgba(94, 234, 212, 0.16); color: #e0faff;
+    font-family: inherit; font-size: 12px; font-weight: 700;
+    padding: 3px 10px; border-radius: 999px; cursor: pointer;
+  }
+  .tide-switch-btn:hover { background: rgba(94, 234, 212, 0.3); }
+
+  .menu-btn {
+    pointer-events: auto;
+    width: 40px; height: 40px; border-radius: 12px;
+    border: 1px solid var(--border); background: var(--glass);
+    backdrop-filter: blur(10px); color: #fff; font-size: 20px;
+    cursor: pointer; display: grid; place-items: center;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+  }
+  .menu-btn:hover { border-color: var(--mint); background: rgba(94, 234, 212, 0.2); }
+
+  /* Subtle Center-Top Discovery Toast (fades smoothly) */
+  #toast {
+    position: fixed; top: 68px; left: 50%; transform: translateX(-50%);
+    z-index: 16; pointer-events: none;
+    background: var(--glass-strong); backdrop-filter: blur(10px);
+    border: 1px solid rgba(94, 234, 212, 0.45);
+    color: #e6fffa; font-size: 13.5px; font-weight: 700;
+    padding: 8px 18px; border-radius: 999px;
+    box-shadow: 0 8px 26px rgba(0, 0, 0, 0.4);
+    opacity: 0; transition: opacity 0.35s ease;
+    white-space: nowrap;
+  }
+  #toast.show { opacity: 1; }
+
+  /* Bottom Minimal Viewpoint Bar */
+  .hud-bottom {
+    display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; flex-wrap: wrap;
+  }
+  .vp-bar {
+    pointer-events: auto;
+    display: flex; gap: 6px; flex-wrap: wrap;
+    background: var(--glass); backdrop-filter: blur(10px);
+    border: 1px solid var(--border); border-radius: 12px;
+    padding: 6px 8px;
+  }
+  .vp-btn {
+    border: 1px solid transparent; background: transparent;
+    color: var(--muted); font-family: inherit; font-size: 12px; font-weight: 700;
+    padding: 5px 10px; border-radius: 8px; cursor: pointer;
+    transition: all 0.16s ease;
+  }
+  .vp-btn:hover { color: #fff; background: rgba(255,255,255,0.08); }
+  .vp-btn.active { color: #fff; background: rgba(94, 234, 212, 0.22); border-color: rgba(94, 234, 212, 0.5); }
+
+  .mini-hint {
+    font-size: 12px; color: rgba(200, 236, 245, 0.78);
+    background: var(--glass); backdrop-filter: blur(8px);
+    border: 1px solid var(--border); border-radius: 10px;
+    padding: 6px 12px;
+  }
+
+  /* Soft Underwater Vignette */
+  #vignette {
+    position: fixed; inset: 0; pointer-events: none; z-index: 4;
+    background: radial-gradient(circle at 50% 42%, transparent 45%, rgba(1, 20, 30, 0.58) 100%);
+  }
+</style>
+</head>
+<body>
+
+<div id="gl-wrap"></div>
+<div id="vignette"></div>
+<div id="toast">🌊 滿潮時你可以輕鬆飛越玄武岩石牆！</div>
+
+<!-- Minimal In-Dive HUD -->
+<div class="dive-hud">
+  <div class="hud-top">
+    <div class="tide-pill">
+      <span class="tide-dot high" id="tideDot"></span>
+      <span id="tideLabel">滿潮・水位 +9.2 m（可越過石牆）</span>
+      <button class="tide-switch-btn" id="toggleTideBtn">按 T 切換乾潮</button>
+    </div>
+    <button class="menu-btn" id="openMenuBtn" title="選單 (Esc)">≡</button>
+  </div>
+
+  <div class="hud-bottom">
+    <div class="vp-bar">
+      <button class="vp-btn active" data-vp="1">1 內滬房深潭</button>
+      <button class="vp-btn" data-vp="2">2 滬門峽谷</button>
+      <button class="vp-btn" data-vp="3">3 外滬房海藻林</button>
+      <button class="vp-btn" data-vp="4">4 伸腳導引魚道</button>
+      <button class="vp-btn" data-vp="5">5 高空俯瞰雙心</button>
+    </div>
+    <div class="mini-hint" id="miniHint">WASD 游泳・滑鼠拖曳或鎖定轉頭・E/Q 上浮下潛・Shift 加速・T 切換滿/乾潮</div>
+  </div>
+</div>
+
+<!-- Abyssal Garden Style Start / Pause Menu -->
+<div id="menu-overlay">
+  <div class="menu-card">
+    <h1>潛入雙心石滬</h1>
+    <p class="menu-sub">
+      化身一條隨漲潮游進澎湖七美「雙心石滬」的魚。<br/>
+      在廣闊的海藻林與陽光光束中自由穿梭——按 <strong>T</strong> 降下潮水，親身感受石牆露出水面後「看得到外海、卻游不出去」的古老捕魚智慧。
+    </p>
+    <button class="btn-dive" id="diveBtn">潛入石滬 Dive In</button>
+    <div class="keys-grid">
+      <div><kbd>W A S D</kbd> 自由游泳</div>
+      <div><kbd>滑鼠</kbd> 轉動視角（拖曳或點擊鎖定）</div>
+      <div><kbd>E</kbd> / <kbd>Q</kbd> 上浮 ／ 下潛</div>
+      <div><kbd>Shift</kbd> 加速衝刺</div>
+      <div><kbd>T</kbd> 切換 滿潮 ⇄ 乾潮</div>
+      <div><kbd>1</kbd>～<kbd>5</kbd> 一鍵傳送景點</div>
+      <div><kbd>M</kbd> 深海音效 開／關</div>
+      <div><kbd>Esc</kbd> 開啟選單</div>
+    </div>
+    <div class="menu-links">
+      <a href="./index.html">📐 2D 課本雙圖版</a>
+      <a href="./scene-3d.html">🧊 3D 教學剖面版</a>
+    </div>
+  </div>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+
+// =========================================================
+// 1. World Scale & Tide State
+//    MONUMENTAL SCALE: Inner Heart is ~44m wide, Outer Heart ~32m wide!
+//    Stone walls rise from seabed (y ~ 0) up to y = 5.4 m.
+//    High Tide waterY = 10.5 m (swim freely 5m OVER the walls!)
+//    Low Tide  waterY = 4.2 m  (walls pierce 1.2m ABOVE surface -> TRAPPED inside the wide 44m arena!)
+// =========================================================
+const WALL_CREST_Y = 5.4;
+const HIGH_TIDE_Y  = 10.6;
+const LOW_TIDE_Y   = 4.1;
+
+const state = {
+  targetWaterY: HIGH_TIDE_Y,
+  waterY: HIGH_TIDE_Y,
+  isLowTide: false,
+  inDive: false,
+  soundOn: false,
+  time: 0,
+  yaw: -0.35,
+  pitch: 0.08,
+  vel: new THREE.Vector3(),
+  keys: {},
+  dragging: false,
+  lastPointer: { x: 0, y: 0 },
+  toastTimer: 0,
+  trappedNoticeCooldown: 0,
+};
+
+// =========================================================
+// 2. Renderer, Luminous Underwater Scene & Fog
+// =========================================================
+const wrap = document.getElementById('gl-wrap');
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+wrap.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const underFog = new THREE.FogExp2(0x043e52, 0.0175);
+const aboveFog = new THREE.FogExp2(0xaedff2, 0.0045);
+scene.fog = underFog;
+
+const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.2, 240);
+camera.position.set(22, 3.2, 8); // Inside the wide spacious Inner Heart!
+
+// Sky / Underwater Gradient Dome
+const skyMat = new THREE.ShaderMaterial({
+  side: THREE.BackSide, depthWrite: false,
+  uniforms: { uUnder: { value: 1.0 } },
+  vertexShader: `varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  fragmentShader: `
+    uniform float uUnder; varying vec3 vP;
+    void main() {
+      vec3 d = normalize(vP);
+      vec3 skyTop = vec3(0.16, 0.56, 0.86);
+      vec3 skyHor = vec3(0.78, 0.93, 0.98);
+      vec3 aboveCol = mix(skyHor, skyTop, pow(clamp(d.y, 0.0, 1.0), 0.55));
+      vec3 deepTop = vec3(0.16, 0.72, 0.82);
+      vec3 deepBot = vec3(0.01, 0.14, 0.22);
+      vec3 underCol = mix(deepBot, deepTop, smoothstep(-0.3, 0.85, d.y));
+      gl_FragColor = vec4(mix(aboveCol, underCol, uUnder), 1.0);
+    }
+  `,
+});
+scene.add(new THREE.Mesh(new THREE.SphereGeometry(200, 24, 16), skyMat));
+
+const hemi = new THREE.HemisphereLight(0x88f0ff, 0x092c38, 1.15);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff4d6, 2.2);
+sun.position.set(35, 65, -25);
+scene.add(sun);
+
+// =========================================================
+// 3. Monumental Twin Hearts Geometry (4x Scale!) & Seabed
+// =========================================================
+function hash2(x, z) { const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return s - Math.floor(s); }
+function noise2(x, z) {
+  const ix = Math.floor(x), iz = Math.floor(z);
+  const fx = x - ix, fz = z - iz;
+  const ux = fx * fx * (3 - 2 * fx), uz = fz * fz * (3 - 2 * fz);
+  const a = hash2(ix, iz), b = hash2(ix + 1, iz), c = hash2(ix, iz + 1), d = hash2(ix + 1, iz + 1);
+  return a + (b - a) * ux + (c - a) * uz + (a - b - c + d) * ux * uz;
+}
+function fbm(x, z) { return noise2(x, z) * 0.55 + noise2(x * 2.1 + 7, z * 2.1 + 3) * 0.3 + noise2(x * 4.3, z * 4.3) * 0.15; }
+
+// Huge Twin Hearts in World (X, Z):
+// Inner Heart centered at (28, 0), radius ~21m!
+// Outer Heart centered at (-14, 1), radius ~16m!
+// WIDE 11-meter curved 滬門 canyon (z from -5.5 to +5.5) so you can freely swim between BOTH hearts!
+const WEIR_POLYS = [
+  // North Wing (北側伸腳) -> Outer Heart north rim -> Inner Heart grand loop -> Inner lower hook
+  [
+    [-58, -32], [-42, -26], [-28, -22], [-15, -24],
+    [-2, -22], [7, -16], [13, -10],
+    // Grand Inner Heart loop (44m wide!)
+    [22, -21], [35, -22], [46, -13], [50, 0],
+    [46, 14], [34, 22], [20, 21], [11, 13],
+    [8, 8.5], [16, 6.2], [24, 5.4]
+  ],
+  // Inner Heart upper inward hook (滬門上鉤 — leaves a wide 10.8m open swim channel!)
+  [[13, -10], [18.5, -6.5], [24, -5.4]],
+  // South Wing (南側伸腳) -> Outer Heart south lobe -> outer hook
+  [
+    [-16, 54], [-19, 38], [-21, 24], [-22, 13],
+    [-29, 7], [-30, -3], [-23, -11], [-14, -9.5], [-8, -6.0]
+  ],
+  // Outer Heart south bridge to Inner Heart
+  [[-22, 13], [-10, 16.5], [0, 13.5], [8, 8.5]],
+  // Outer Heart upper-left lobe
+  [[-28, -22], [-25, -14], [-19, -11]],
+];
+
+function distToSeg(px, pz, x1, z1, x2, z2) {
+  const dx = x2 - x1, dz = z2 - z1;
+  const l2 = dx * dx + dz * dz || 1e-6;
+  const t = Math.max(0, Math.min(1, ((px - x1) * dx + (pz - z1) * dz) / l2));
+  return { dist: Math.hypot(px - (x1 + t * dx), pz - (z1 + t * dz)), nx: px - (x1 + t * dx), nz: pz - (z1 + t * dz) };
+}
+
+function closestWeirWall(x, z) {
+  let best = { dist: 999, nx: 0, nz: 0 };
+  for (const poly of WEIR_POLYS) {
+    for (let i = 0; i < poly.length - 1; i++) {
+      const r = distToSeg(x, z, poly[i][0], poly[i][1], poly[i+1][0], poly[i+1][1]);
+      if (r.dist < best.dist) best = r;
+    }
+  }
+  return best;
+}
+
+function getBedY(x, z) {
+  // Gently undulating sandy reef floor (y around -0.8 to +1.0)
+  const dunes = Math.sin(x * 0.14 + fbm(x * 0.05, z * 0.05) * 4.0) * 0.40;
+  const macro = (fbm(x * 0.025 + 5, z * 0.025 + 2) - 0.5) * 1.8;
+  // Deep sandy amphitheater inside Inner & Outer Hearts
+  const dIn = Math.hypot(x - 28, z);
+  const dOut = Math.hypot(x + 14, z - 1);
+  let basin = 0;
+  if (dIn < 20) basin -= (1 - dIn / 20) * 1.5;
+  if (dOut < 15) basin -= (1 - dOut / 15) * 1.1;
+
+  // PHYSICAL 滬門 Sill (淺石門檻): rises to y ~ 3.8m right across the 滬門 throat (x: 16..23, z: -6..6)
+  // -> At High Tide (10.6m): 6.8m of deep water to swim right through!
+  // -> At Low Tide (4.1m): the rocky seabed physically rises right up to the water surface so you SEE it's too shallow to pass!
+  const dGateX = Math.abs(x - 19.5) / 5.5;
+  const dGateZ = Math.abs(z) / 7.5;
+  let gateSill = 0;
+  if (dGateX < 1.0 && dGateZ < 1.0) {
+    const gx = Math.cos(dGateX * Math.PI * 0.5);
+    const gz = Math.cos(dGateZ * Math.PI * 0.5);
+    gateSill = gx * gx * gz * 4.15;
+  }
+
+  // PHYSICAL Western Intertidal Beach Slope (x < -22):
+  // -> At High Tide (10.6m): completely submerged so you swim freely over the beach & 伸腳!
+  // -> At Low Tide (4.1m): physically emerges above water as a real dry beach slope you can SEE!
+  const shore = x < -22 ? Math.min(8.5, Math.pow((-22 - x) / 14, 1.35) * 4.6) : 0;
+  return dunes + macro + basin + gateSill + shore;
+}
+
+// =========================================================
+// 4. Shared Caustics & Bioluminescent Depth Shader Hook
+// =========================================================
+const sharedU = { uTime: { value: 0 }, uWaterY: { value: HIGH_TIDE_Y } };
+
+function applyCaustics(mat, strength = 0.65, isRock = false) {
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uTime = sharedU.uTime;
+    shader.uniforms.uWaterY = sharedU.uWaterY;
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', `#include <common>\nvarying vec3 vWPos;\nvarying vec3 vWNorm;`)
+      .replace('#include <begin_vertex>', `
+        #include <begin_vertex>
+        vec4 wpc = modelMatrix * vec4(transformed, 1.0);
+        vec3 wnc = mat3(modelMatrix) * objectNormal;
+        #ifdef USE_INSTANCING
+        wpc = modelMatrix * instanceMatrix * vec4(transformed, 1.0);
+        wnc = mat3(modelMatrix) * mat3(instanceMatrix) * objectNormal;
+        #endif
+        vWPos = wpc.xyz;
+        vWNorm = normalize(wnc);
+      `);
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `
+        #include <common>
+        varying vec3 vWPos;
+        varying vec3 vWNorm;
+        uniform float uTime; uniform float uWaterY;
+
+        float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        float vn(vec2 p){
+          vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);
+          return mix(mix(h21(i), h21(i+vec2(1,0)), f.x), mix(h21(i+vec2(0,1)), h21(i+vec2(1,1)), f.x), f.y);
+        }
+        float rockFbm(vec2 p){
+          return vn(p)*0.5 + vn(p*2.13+vec2(5.2,1.3))*0.28 + vn(p*4.7+vec2(1.7,9.2))*0.14 + vn(p*9.5)*0.08;
+        }
+        float caust(vec2 uv, float t) {
+          vec2 p = uv * 0.24;
+          float c1 = sin(p.x * 2.1 + t * 1.1 + sin(p.y * 2.3 - t * 0.85));
+          float c2 = sin(p.y * 2.2 - t * 1.0 + sin(p.x * 1.9 + t * 0.95));
+          float c3 = sin((p.x - p.y) * 1.6 + t * 0.8);
+          return pow(1.0 - clamp(abs(c1 + c2 + c3 * 0.45) * 0.42, 0.0, 1.0), 4.2);
+        }
+      `)
+      .replace('#include <dithering_fragment>', `
+        // Per-pixel fine micro-detail: volcanic rock crevices, grain & upward moss/algae!
+        vec2 texCoord = vWPos.xz * ${isRock ? '1.35' : '0.85'} + vec2(vWPos.y * 0.7, -vWPos.y * 0.5);
+        float detail = rockFbm(texCoord);
+        float fineGrain = vn(texCoord * 5.2);
+        float crevices = smoothstep(0.24, 0.58, detail);
+        gl_FragColor.rgb *= (0.64 + crevices * 0.48 + (fineGrain - 0.5) * 0.16);
+        ${isRock ? `
+          // Upward-facing basalt stones get subtle olive-emerald sea moss!
+          float upMask = smoothstep(0.42, 0.88, vWNorm.y) * smoothstep(0.42, 0.72, detail);
+          gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.11, 0.30, 0.24), upMask * 0.65);
+        ` : `
+          // Fine rippled sand ridges on seabed
+          float sandRip = sin(vWPos.x * 2.6 + detail * 4.5) * 0.5 + 0.5;
+          gl_FragColor.rgb *= 0.88 + sandRip * 0.20;
+        `}
+
+        float d = uWaterY - vWPos.y;
+        if (d > 0.0) {
+          float c = (caust(vWPos.xz, uTime) + caust(vWPos.xz * 1.38 + vec2(3.1, -2.2), -uTime * 0.82) * 0.62);
+          float facingUp = clamp(vWNorm.y * 0.7 + 0.35, 0.0, 1.0);
+          c *= facingUp * smoothstep(0.0, 0.7, d) * exp(-d * 0.085);
+          gl_FragColor.rgb += vec3(0.36, 0.94, 0.96) * c * ${strength.toFixed(2)};
+        }
+        #include <dithering_fragment>
+      `);
+  };
+}
+
+// Build Huge Seabed Mesh (180m x 160m)
+const bedGeo = new THREE.PlaneGeometry(180, 160, 160, 140);
+bedGeo.rotateX(-Math.PI / 2);
+const bPos = bedGeo.attributes.position;
+const bCol = new Float32Array(bPos.count * 3);
+const cSand = new THREE.Color(0x9ab098), cReef = new THREE.Color(0x2e6466), cViolet = new THREE.Color(0x6d3b7d), cTmp = new THREE.Color();
+for (let i = 0; i < bPos.count; i++) {
+  const x = bPos.getX(i), z = bPos.getZ(i);
+  const y = getBedY(x, z);
+  bPos.setY(i, y);
+  const patch = fbm(x * 0.07 + 12, z * 0.07 + 9);
+  cTmp.copy(cReef).lerp(cSand, smoothstepJS(-1.2, 0.8, y) * 0.72 + patch * 0.25);
+  // Subtle Abyssal-Garden-inspired magenta coral patches near rocks!
+  if (patch > 0.72 && y < 0.4) cTmp.lerp(cViolet, (patch - 0.72) * 2.2);
+  bCol[i*3] = cTmp.r; bCol[i*3+1] = cTmp.g; bCol[i*3+2] = cTmp.b;
+}
+function smoothstepJS(e0, e1, x) { const t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); }
+bedGeo.setAttribute('color', new THREE.BufferAttribute(bCol, 3));
+bedGeo.computeVertexNormals();
+const bedMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0.04 });
+applyCaustics(bedMat, 0.78);
+scene.add(new THREE.Mesh(bedGeo, bedMat));
+
+// =========================================================
+// 5. Towering Basalt Twin Hearts Stone Walls (1,800+ Sculpted Stones!)
+// =========================================================
+const stoneGeo = new THREE.DodecahedronGeometry(1.1, 1);
+const spAttr = stoneGeo.attributes.position;
+for (let i = 0; i < spAttr.count; i++) {
+  const vx = spAttr.getX(i), vy = spAttr.getY(i), vz = spAttr.getZ(i);
+  const n = 0.80 + 0.38 * hash2(vx * 5.3 + vy * 3.1, vz * 4.7);
+  spAttr.setXYZ(i, vx * n, vy * n * 0.74, vz * n);
+}
+stoneGeo.computeVertexNormals();
+
+const wallStones = [];
+WEIR_POLYS.forEach(poly => {
+  for (let i = 0; i < poly.length - 1; i++) {
+    const [x1, z1] = poly[i], [x2, z2] = poly[i+1];
+    const dist = Math.hypot(x2 - x1, z2 - z1);
+    const steps = Math.max(4, Math.ceil(dist * 0.65));
+    for (let s = 0; s <= steps; s++) {
+      const t = s / steps;
+      const cx = x1 + (x2 - x1) * t, cz = z1 + (z2 - z1) * t;
+      const gY = getBedY(cx, cz);
+      const topY = WALL_CREST_Y + (hash2(cx, cz) - 0.5) * 0.45;
+      const layers = 4;
+      for (let ly = 0; ly < layers; ly++) {
+        const frac = ly / (layers - 1);
+        const y = gY + 0.4 + frac * (topY - gY - 0.5);
+        const widthSpread = (1 - frac * 0.55) * 1.45;
+        const count = ly === layers - 1 ? 2 : 3;
+        for (let k = 0; k < count; k++) {
+          wallStones.push({
+            x: cx + (Math.random() - 0.5) * widthSpread * 2.2,
+            y,
+            z: cz + (Math.random() - 0.5) * widthSpread * 2.2,
+            sx: 0.75 + Math.random() * 0.75,
+            sy: 0.68 + Math.random() * 0.55,
+            sz: 0.75 + Math.random() * 0.75,
+            rx: Math.random() * Math.PI, ry: Math.random() * Math.PI, rz: Math.random() * Math.PI,
+            shade: 0.45 + Math.random() * 0.45,
+          });
+        }
+      }
+    }
+  }
+});
+
+const wallMat = new THREE.MeshStandardMaterial({ color: 0x3b4d54, roughness: 0.90, metalness: 0.05 });
+applyCaustics(wallMat, 0.65, true);
+const wallInst = new THREE.InstancedMesh(stoneGeo, wallMat, wallStones.length);
+const dummy = new THREE.Object3D();
+const tmpColor = new THREE.Color();
+wallStones.forEach((st, i) => {
+  dummy.position.set(st.x, st.y, st.z);
+  dummy.rotation.set(st.rx, st.ry, st.rz);
+  dummy.scale.set(st.sx, st.sy, st.sz);
+  dummy.updateMatrix();
+  wallInst.setMatrixAt(i, dummy.matrix);
+  tmpColor.setRGB(st.shade * 0.62, st.shade * 0.72, st.shade * 0.74);
+  wallInst.setColorAt(i, tmpColor);
+});
+wallInst.instanceMatrix.needsUpdate = true;
+wallInst.instanceColor.needsUpdate = true;
+scene.add(wallInst);
+
+// =========================================================
+// 6. Abyssal Garden Upgrade: Multi-Frond Feathered Kelp + Branching Reef Corals + 2,400 Fine Pebbles!
+// =========================================================
+// Build a detailed composite feathered kelp stalk (1 slender stem + 18 delicate spiral lance leaves!)
+function createFeatheredKelpGeo() {
+  const pos = [], norm = [], idx = [];
+  let vOff = 0;
+  // Slender central stem (tapered)
+  const stemSegs = 8;
+  for (let i = 0; i <= stemSegs; i++) {
+    const f = i / stemSegs, y = f * 7.5, r = 0.045 * (1 - f * 0.65);
+    pos.push(-r, y, 0, r, y, 0);
+    norm.push(0, 0, 1, 0, 0, 1);
+  }
+  for (let i = 0; i < stemSegs; i++) {
+    const a = vOff + i * 2, b = a + 1, c = a + 2, d = a + 3;
+    idx.push(a, b, c, b, d, c);
+  }
+  vOff = pos.length / 3;
+
+  // 18 delicate spiral lance-shaped kelp fronds radiating along the stem
+  const leaves = 18;
+  for (let l = 0; l < leaves; l++) {
+    const f = 0.08 + (l / leaves) * 0.90;
+    const baseY = f * 7.5;
+    const yaw = l * 2.39996; // golden angle spiral!
+    const leafLen = (0.75 + Math.sin(f * Math.PI) * 0.85);
+    const leafW = 0.16 + Math.sin(f * Math.PI) * 0.10;
+    const cosY = Math.cos(yaw), sinY = Math.sin(yaw);
+    // 4-ring curved lance leaf (base -> mid1 -> mid2 -> pointed tip)
+    const pts = [
+      [0, 0, 0],
+      [leafLen * 0.32, 0.14, -leafW * 0.85], [leafLen * 0.32, 0.14, leafW * 0.85],
+      [leafLen * 0.70, 0.10, -leafW * 0.55], [leafLen * 0.70, 0.10, leafW * 0.55],
+      [leafLen, -0.08, 0]
+    ];
+    const b0 = vOff;
+    pts.forEach(([lx, ly, lz]) => {
+      const rx = lx * cosY - lz * sinY;
+      const rz = lx * sinY + lz * cosY;
+      pos.push(rx, baseY + ly, rz);
+      norm.push(0, 1, 0);
+    });
+    idx.push(b0, b0+1, b0+2,  b0+1, b0+3, b0+2,  b0+2, b0+3, b0+4,  b0+3, b0+5, b0+4);
+    vOff += 6;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(norm, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+
+const kelpMat = new THREE.MeshStandardMaterial({ color: 0x1e6b4f, roughness: 0.65, side: THREE.DoubleSide });
+kelpMat.onBeforeCompile = (shader) => {
+  shader.uniforms.uTime = sharedU.uTime;
+  shader.vertexShader = shader.vertexShader
+    .replace('#include <common>', `#include <common>\nuniform float uTime;\nvarying float vKelpH;`)
+    .replace('#include <begin_vertex>', `
+      #include <begin_vertex>
+      float h = clamp(position.y / 7.5, 0.0, 1.0);
+      vKelpH = h;
+      float seed = instanceMatrix[3][0] * 0.25 + instanceMatrix[3][2] * 0.21;
+      transformed.x += sin(uTime * 1.35 + seed + position.y * 0.52) * 1.25 * h * h;
+      transformed.z += cos(uTime * 1.05 + seed * 1.3 + position.y * 0.42) * 0.85 * h * h;
+    `);
+  shader.fragmentShader = shader.fragmentShader
+    .replace('#include <common>', `#include <common>\nvarying float vKelpH;`)
+    .replace('#include <dithering_fragment>', `
+      // Subsurface sunlit emerald-gold glow near upper canopy fronds!
+      gl_FragColor.rgb += vec3(0.08, 0.34, 0.22) * pow(vKelpH, 1.8);
+      #include <dithering_fragment>
+    `);
+};
+
+const kelpSpots = [];
+for (let i = 0; i < 650; i++) {
+  const x = -50 + Math.random() * 115;
+  const z = -45 + Math.random() * 95;
+  const wDist = closestWeirWall(x, z).dist;
+  // Keep the 滬門 passage (x: 8..24, z: -5..5) completely clear and inviting!
+  const inGate = x > 6 && x < 26 && Math.abs(z) < 6.5;
+  if (!inGate && ((wDist > 2.4 && wDist < 9.0) || (Math.hypot(x - 28, z) > 16 && Math.hypot(x + 14, z) > 13 && Math.random() < 0.32))) {
+    kelpSpots.push({ x, y: getBedY(x, z), z, s: 0.55 + Math.random() * 0.90 });
+  }
+}
+const kelpInst = new THREE.InstancedMesh(createFeatheredKelpGeo(), kelpMat, kelpSpots.length);
+kelpSpots.forEach((k, i) => {
+  dummy.position.set(k.x, k.y - 0.1, k.z);
+  dummy.rotation.set(0, Math.random() * Math.PI * 2, 0);
+  dummy.scale.set(k.s, k.s * (0.65 + Math.random() * 0.55), k.s);
+  dummy.updateMatrix();
+  kelpInst.setMatrixAt(i, dummy.matrix);
+  tmpColor.setHSL(0.42 + (Math.random() - 0.5) * 0.08, 0.62, 0.22 + Math.random() * 0.16);
+  kelpInst.setColorAt(i, tmpColor);
+});
+kelpInst.instanceMatrix.needsUpdate = true;
+kelpInst.instanceColor.needsUpdate = true;
+scene.add(kelpInst);
+
+// Organic Multi-Branch Staghorn Reef Corals (replaces blocky cylinders!)
+function createBranchingCoralGeo() {
+  const pos = [], idx = [];
+  let vOff = 0;
+  const addBranch = (ox, oy, oz, dx, dy, dz, rBase, len) => {
+    const segs = 5;
+    const dir = new THREE.Vector3(dx, dy, dz).normalize();
+    const side = new THREE.Vector3(-dir.z, 0, dir.x).normalize();
+    if (side.lengthSq() < 0.01) side.set(1, 0, 0);
+    const side2 = new THREE.Vector3().crossVectors(dir, side).normalize();
+    const ring = 5;
+    for (let s = 0; s <= segs; s++) {
+      const f = s / segs, r = rBase * (1 - f * 0.72);
+      const cx = ox + dir.x * len * f, cy = oy + dir.y * len * f, cz = oz + dir.z * len * f;
+      for (let j = 0; j < ring; j++) {
+        const th = (j / ring) * Math.PI * 2;
+        const c = Math.cos(th) * r, sn = Math.sin(th) * r;
+        pos.push(cx + side.x * c + side2.x * sn, cy + side.y * c + side2.y * sn, cz + side.z * c + side2.z * sn);
+      }
+    }
+    for (let s = 0; s < segs; s++) {
+      for (let j = 0; j < ring; j++) {
+        const jn = (j + 1) % ring;
+        const a = vOff + s * ring + j, b = vOff + s * ring + jn;
+        const c = vOff + (s + 1) * ring + j, d = vOff + (s + 1) * ring + jn;
+        idx.push(a, b, c, b, d, c);
+      }
+    }
+    vOff += (segs + 1) * ring;
+  };
+  // 7 radiating organic coral branches per cluster
+  for (let b = 0; b < 7; b++) {
+    const a = (b / 7) * Math.PI * 2 + (b % 2) * 0.3;
+    const tilt = 0.25 + (b % 3) * 0.22;
+    addBranch(0, 0, 0, Math.cos(a) * tilt, 1.0, Math.sin(a) * tilt, 0.08, 0.85 + (b % 3) * 0.22);
+    // Secondary fork tip
+    const mx = Math.cos(a) * tilt * 0.45, my = 0.45, mz = Math.sin(a) * tilt * 0.45;
+    addBranch(mx, my, mz, Math.cos(a + 0.6) * 0.6, 0.8, Math.sin(a + 0.6) * 0.6, 0.05, 0.48);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx); g.computeVertexNormals();
+  return g;
+}
+
+const coralMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.72 });
+const CORAL_N = 360;
+const coralInst = new THREE.InstancedMesh(createBranchingCoralGeo(), coralMat, CORAL_N);
+const coralPalette = [0xd4529a, 0xe07a5f, 0x9b5de5, 0x56cfe1, 0xf2cc8f, 0xe63973];
+for (let i = 0; i < CORAL_N; i++) {
+  const x = -38 + Math.random() * 94;
+  const z = -30 + Math.random() * 68;
+  dummy.position.set(x, getBedY(x, z) - 0.04, z);
+  dummy.rotation.set(0, Math.random() * Math.PI * 2, 0);
+  const s = 0.55 + Math.random() * 1.15;
+  dummy.scale.set(s, s * (0.75 + Math.random() * 0.65), s);
+  dummy.updateMatrix();
+  coralInst.setMatrixAt(i, dummy.matrix);
+  tmpColor.setHex(coralPalette[i % coralPalette.length]);
+  coralInst.setColorAt(i, tmpColor);
+}
+coralInst.instanceMatrix.needsUpdate = true;
+coralInst.instanceColor.needsUpdate = true;
+scene.add(coralInst);
+
+// 2,400 Fine Scattered Seabed Pebbles & Reef Cobbles (High-Frequency Ground Detail!)
+const pebGeo = new THREE.IcosahedronGeometry(0.28, 0);
+const pebMat = new THREE.MeshStandardMaterial({ color: 0x5e7474, roughness: 0.92 });
+applyCaustics(pebMat, 0.55, false);
+const PEB_N = 2400;
+const pebInst = new THREE.InstancedMesh(pebGeo, pebMat, PEB_N);
+for (let i = 0; i < PEB_N; i++) {
+  const x = -52 + Math.random() * 116;
+  const z = -42 + Math.random() * 88;
+  const y = getBedY(x, z);
+  dummy.position.set(x, y + 0.02, z);
+  dummy.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
+  const s = 0.35 + Math.random() * 1.35;
+  dummy.scale.set(s * 1.2, s * 0.52, s);
+  dummy.updateMatrix();
+  pebInst.setMatrixAt(i, dummy.matrix);
+  const sh = 0.55 + Math.random() * 0.55;
+  tmpColor.setRGB(sh * 0.62, sh * 0.68, sh * 0.64);
+  pebInst.setColorAt(i, tmpColor);
+}
+pebInst.instanceMatrix.needsUpdate = true;
+pebInst.instanceColor.needsUpdate = true;
+scene.add(pebInst);
+
+// Subtle Glowing Teal Beacon Motes marking the 滬門 Passage between Outer & Inner Heart!
+const gatePos = new Float32Array(70 * 3);
+for (let i = 0; i < 70; i++) {
+  const f = i / 70;
+  gatePos[i*3]   = 4 + f * 20 + (Math.random() - 0.5) * 2.5;
+  gatePos[i*3+1] = 1.2 + Math.random() * 2.6;
+  gatePos[i*3+2] = (Math.random() - 0.5) * 3.8;
+}
+const gateGeo = new THREE.BufferGeometry();
+gateGeo.setAttribute('position', new THREE.BufferAttribute(gatePos, 3));
+const gateMat = new THREE.PointsMaterial({
+  color: 0x7efce8, size: 0.42, transparent: true, opacity: 0.78, depthWrite: false, blending: THREE.AdditiveBlending,
+});
+scene.add(new THREE.Points(gateGeo, gateMat));
+
+// =========================================================
+// 7. Overhead Water Surface (Snell's Window) + 20 Volumetric God Rays
+// =========================================================
+const waterGeo = new THREE.PlaneGeometry(200, 180, 120, 110);
+waterGeo.rotateX(-Math.PI / 2);
+const waterMat = new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, side: THREE.DoubleSide,
+  uniforms: { uTime: sharedU.uTime, uSunDir: { value: new THREE.Vector3(0.4, 0.82, -0.35).normalize() } },
+  vertexShader: `
+    uniform float uTime; varying vec3 vWp;
+    void main() {
+      vec3 p = position;
+      p.y += sin(p.x * 0.18 + uTime * 1.4) * 0.22 + cos(p.z * 0.22 - uTime * 1.1) * 0.18;
+      vec4 wp = modelMatrix * vec4(p, 1.0);
+      vWp = wp.xyz;
+      gl_Position = projectionMatrix * viewMatrix * wp;
+    }
+  `,
+  fragmentShader: `
+    uniform float uTime; uniform vec3 uSunDir; varying vec3 vWp;
+    float hash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+    float n2(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y); }
+    void main() {
+      vec2 p1 = vWp.xz * 0.22 + vec2(uTime * 0.25, uTime * 0.16);
+      vec2 p2 = vWp.xz * 0.48 - vec2(uTime * 0.18, -uTime * 0.22);
+      float nx = (n2(p1+vec2(0.1,0))-n2(p1-vec2(0.1,0)))*1.4 + (n2(p2+vec2(0.1,0))-n2(p2-vec2(0.1,0)))*0.7;
+      float nz = (n2(p1+vec2(0,0.1))-n2(p1-vec2(0,0.1)))*1.4 + (n2(p2+vec2(0,0.1))-n2(p2-vec2(0,0.1)))*0.7;
+      vec3 N = normalize(vec3(-nx, 1.0, -nz));
+      vec3 V = normalize(cameraPosition - vWp);
+
+      if (gl_FrontFacing) {
+        // Above water aerial view
+        float fres = pow(1.0 - max(dot(N, V), 0.0), 3.2);
+        vec3 col = mix(vec3(0.05, 0.56, 0.68), vec3(0.72, 0.92, 0.99), fres * 0.72);
+        float spec = pow(max(dot(N, normalize(uSunDir + V)), 0.0), 120.0);
+        col += vec3(1.0, 0.97, 0.88) * spec * 1.4;
+        gl_FragColor = vec4(col, 0.56 + fres * 0.34);
+      } else {
+        // Underwater Snell's Window looking UP!
+        vec3 Nu = -N;
+        float cosT = max(dot(Nu, V), 0.0);
+        float snell = smoothstep(0.32, 0.78, cosT);
+        vec3 col = mix(vec3(0.02, 0.34, 0.46), vec3(0.66, 0.96, 1.0), snell);
+        float glints = pow(max(dot(Nu, normalize(uSunDir + V)), 0.0), 28.0);
+        col += vec3(0.9, 1.0, 1.0) * glints * 0.75;
+        gl_FragColor = vec4(col, mix(0.84, 0.48, snell));
+      }
+    }
+  `,
+});
+const waterMesh = new THREE.Mesh(waterGeo, waterMat);
+waterMesh.position.y = HIGH_TIDE_Y;
+scene.add(waterMesh);
+
+// Dramatic Angled Volumetric God Rays (Abyssal Garden signature!)
+const rayGroup = new THREE.Group();
+const rayMat = new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+  uniforms: { uTime: sharedU.uTime },
+  vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  fragmentShader: `
+    uniform float uTime; varying vec2 vUv;
+    void main() {
+      float across = sin(vUv.x * 3.14159);
+      float vert = smoothstep(0.0, 0.38, vUv.y) * smoothstep(1.0, 0.65, vUv.y);
+      float stripes = 0.55 + 0.45 * sin(vUv.x * 16.0 + uTime * 0.9);
+      float alpha = across * across * vert * stripes * 0.14;
+      gl_FragColor = vec4(0.45, 0.95, 0.98, alpha);
+    }
+  `,
+});
+const rayGeo = new THREE.PlaneGeometry(11, 20);
+for (let i = 0; i < 22; i++) {
+  const m = new THREE.Mesh(rayGeo, rayMat);
+  m.position.set(-30 + Math.random() * 82, 0, -25 + Math.random() * 55);
+  m.rotation.set(0.14, Math.random() * Math.PI, -0.32);
+  rayGroup.add(m);
+}
+scene.add(rayGroup);
+
+// =========================================================
+// 8. Rising Bubbles + Golden Bioluminescent Motes + 220 Schooling Fish + Gliding Manta Ray
+// =========================================================
+function makeGlowDot(innerCol, outerCol) {
+  const c = document.createElement('canvas'); c.width = 64; c.height = 64;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(26, 26, 3, 32, 32, 30);
+  g.addColorStop(0, innerCol); g.addColorStop(0.5, outerCol); g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(c);
+}
+gateMat.map = makeGlowDot('rgba(210,255,250,0.95)', 'rgba(94,234,212,0.35)');
+gateMat.needsUpdate = true;
+
+const BUB_N = 900;
+const bubPos = new Float32Array(BUB_N * 3);
+for (let i = 0; i < BUB_N; i++) {
+  bubPos[i*3] = -55 + Math.random() * 120;
+  bubPos[i*3+1] = Math.random() * 11;
+  bubPos[i*3+2] = -45 + Math.random() * 95;
+}
+const bubGeo = new THREE.BufferGeometry();
+bubGeo.setAttribute('position', new THREE.BufferAttribute(bubPos, 3));
+const bubPoints = new THREE.Points(bubGeo, new THREE.PointsMaterial({
+  map: makeGlowDot('rgba(255,255,255,0.95)', 'rgba(150,245,255,0.42)'),
+  size: 0.32, transparent: true, opacity: 0.72, depthWrite: false, blending: THREE.AdditiveBlending,
+}));
+scene.add(bubPoints);
+
+// Golden drifting marine sparkles (like Abyssal Garden's kelp sparkles!)
+const MOTE_N = 500;
+const motePos = new Float32Array(MOTE_N * 3);
+for (let i = 0; i < MOTE_N; i++) {
+  motePos[i*3] = -45 + Math.random() * 105;
+  motePos[i*3+1] = 0.5 + Math.random() * 8.5;
+  motePos[i*3+2] = -35 + Math.random() * 75;
+}
+const moteGeo = new THREE.BufferGeometry();
+moteGeo.setAttribute('position', new THREE.BufferAttribute(motePos, 3));
+const motePoints = new THREE.Points(moteGeo, new THREE.PointsMaterial({
+  map: makeGlowDot('rgba(255,244,180,0.95)', 'rgba(250,204,90,0.35)'),
+  size: 0.24, transparent: true, opacity: 0.78, depthWrite: false, blending: THREE.AdditiveBlending,
+}));
+scene.add(motePoints);
+
+// Schooling 3D Fish (220 graceful silver/gold fish!)
+function createFishGeo() {
+  const segL = 12, segR = 8, pos = [], idx = [];
+  for (let i = 0; i <= segL; i++) {
+    const u = i / segL, x = (0.5 - u) * 1.1;
+    const hP = u < 0.78 ? Math.sin(Math.pow(u / 0.78, 0.72) * Math.PI) * 0.24 : 0.05 + ((u - 0.78) / 0.22) * 0.22;
+    const wP = u < 0.78 ? Math.sin(Math.pow(u / 0.78, 0.68) * Math.PI) * 0.11 : 0.02;
+    for (let j = 0; j <= segR; j++) {
+      const th = (j / segR) * Math.PI * 2;
+      pos.push(x, Math.cos(th) * hP, Math.sin(th) * wP);
+    }
+  }
+  for (let i = 0; i < segL; i++) for (let j = 0; j < segR; j++) {
+    const a = i*(segR+1)+j, b = (i+1)*(segR+1)+j, c = b+1, d = a+1;
+    idx.push(a,b,d, b,c,d);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx); g.computeVertexNormals();
+  return g;
+}
+const FISH_N = 220;
+const fishMat = new THREE.MeshStandardMaterial({ color: 0xdff7ff, roughness: 0.25, metalness: 0.6 });
+fishMat.onBeforeCompile = (shader) => {
+  shader.uniforms.uTime = sharedU.uTime;
+  shader.vertexShader = shader.vertexShader
+    .replace('#include <common>', `#include <common>\nuniform float uTime;`)
+    .replace('#include <begin_vertex>', `
+      #include <begin_vertex>
+      float mask = clamp((0.3 - position.x) * 1.4, 0.0, 1.0);
+      float ph = instanceMatrix[3][0] * 0.5 + instanceMatrix[3][2] * 0.4;
+      transformed.z += sin(uTime * 11.0 + ph + position.x * 5.0) * 0.10 * mask * mask;
+    `);
+};
+const fishInst = new THREE.InstancedMesh(createFishGeo(), fishMat, FISH_N);
+scene.add(fishInst);
+
+const fishAgents = Array.from({ length: FISH_N }, (_, i) => {
+  const role = i < 110 ? 'inner' : (i < 175 ? 'outer' : 'sea');
+  return {
+    role,
+    angle: Math.random() * Math.PI * 2,
+    radius: role === 'inner' ? (4 + Math.random() * 14) : (role === 'outer' ? (3 + Math.random() * 10) : (26 + Math.random() * 24)),
+    speed: (0.28 + Math.random() * 0.35) * (i % 2 === 0 ? 1 : -1),
+    yOff: 0.8 + Math.random() * 2.4,
+    size: i % 15 === 0 ? 1.85 : (i % 4 === 0 ? 1.15 : 0.72),
+    seed: Math.random() * 100,
+  };
+});
+
+// Graceful Gliding Manta Ray (Abyssal Garden homage!)
+function createManta() {
+  const g = new THREE.Group();
+  const wingGeo = new THREE.BufferGeometry();
+  const verts = [
+    0, 0, 2.2,  3.8, 0.2, 0.2,  0.8, 0, -1.6,
+    0, 0, 2.2,  0.8, 0, -1.6,  -0.8, 0, -1.6,
+    0, 0, 2.2, -0.8, 0, -1.6,  -3.8, 0.2, 0.2,
+    0.2, 0, -1.6, 0, 0, -4.8, -0.2, 0, -1.6,
+  ];
+  wingGeo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+  wingGeo.computeVertexNormals();
+  const mMat = new THREE.MeshStandardMaterial({ color: 0x1e4c63, roughness: 0.45, metalness: 0.2, side: THREE.DoubleSide });
+  mMat.onBeforeCompile = (shader) => {
+    shader.uniforms.uTime = sharedU.uTime;
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', `#include <common>\nuniform float uTime;`)
+      .replace('#include <begin_vertex>', `
+        #include <begin_vertex>
+        transformed.y += sin(uTime * 2.2 - abs(position.x) * 0.55) * abs(position.x) * 0.22;
+      `);
+  };
+  g.add(new THREE.Mesh(wingGeo, mMat));
+  return g;
+}
+const manta = createManta();
+scene.add(manta);
+
+// =========================================================
+// 9. Web Audio Deep Underwater Soundscape (Synthesized!)
+// =========================================================
+let audioCtx = null, masterGain = null;
+function setAudio(on) {
+  state.soundOn = on;
+  if (on) {
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      masterGain = audioCtx.createGain(); masterGain.gain.value = 0.22;
+      masterGain.connect(audioCtx.destination);
+      // Deep warm underwater rumble
+      const buf = audioCtx.createBuffer(1, audioCtx.sampleRate * 4, audioCtx.sampleRate);
+      const d = buf.getChannelData(0);
+      let last = 0;
+      for (let i = 0; i < d.length; i++) { last = (last + 0.015 * (Math.random() * 2 - 1)) / 1.015; d[i] = last * 3.5; }
+      const src = audioCtx.createBufferSource(); src.buffer = buf; src.loop = true;
+      const lp = audioCtx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 180;
+      src.connect(lp).connect(masterGain); src.start();
+    }
+    audioCtx.resume();
+    masterGain.gain.setTargetAtTime(0.22, audioCtx.currentTime, 0.4);
+  } else if (audioCtx && masterGain) {
+    masterGain.gain.setTargetAtTime(0.0, audioCtx.currentTime, 0.3);
+  }
+}
+
+// =========================================================
+// 10. Controls, Viewpoints (1-5) & Tide Toggle (T)
+// =========================================================
+const menuOverlay = document.getElementById('menu-overlay');
+const toastEl = document.getElementById('toast');
+const tideDot = document.getElementById('tideDot');
+const tideLabel = document.getElementById('tideLabel');
+const toggleTideBtn = document.getElementById('toggleTideBtn');
+
+function showToast(msg, dur = 3.2) {
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  state.toastTimer = dur;
+}
+
+const VIEWPOINTS = {
+  1: { pos: [30, 2.8, 12],   yaw: 0.55,  pitch: 0.08, name: '內滬房深潭（往左前方發光點即可穿過「滬門」游往外滬房！）' },
+  2: { pos: [2, 2.6, 0.0],   yaw: -1.57, pitch: 0.04, name: '滬門互通峽谷（直游即可進出外滬房與內滬房）' },
+  3: { pos: [-18, 2.8, 8],   yaw: -1.25, pitch: 0.10, name: '外滬房海藻林（前方即為通往內滬房的「滬門」）' },
+  4: { pos: [-38, 3.2, -14], yaw: -1.25, pitch: 0.04, name: '北側伸腳導引魚道' },
+  5: { pos: [6, 48, 56],     yaw: 0.0,   pitch: -0.78, name: '高空俯瞰雙心石滬全貌' },
+};
+
+function jumpToViewpoint(num) {
+  const vp = VIEWPOINTS[num];
+  if (!vp) return;
+  camera.position.set(...vp.pos);
+  state.yaw = vp.yaw; state.pitch = vp.pitch;
+  state.vel.set(0, 0, 0);
+  state.keys = {};
+  document.querySelectorAll('.vp-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.vp === String(num));
+    b.blur();
+  });
+  showToast(`📍 ${vp.name}`);
+}
+
+function toggleTide() {
+  state.isLowTide = !state.isLowTide;
+  state.targetWaterY = state.isLowTide ? LOW_TIDE_Y : HIGH_TIDE_Y;
+  toggleTideBtn.blur();
+  tideDot.className = `tide-dot ${state.isLowTide ? 'low' : 'high'}`;
+  tideLabel.textContent = state.isLowTide
+    ? '乾潮・水位 +4.1 m（石牆露出水面，被困住了！）'
+    : '滿潮・水位 +10.6 m（可自由越過石牆）';
+  toggleTideBtn.textContent = state.isLowTide ? '按 T 切換滿潮' : '按 T 切換乾潮';
+  showToast(state.isLowTide
+    ? '⬇️ 退潮了！石牆露出水面、內彎滬門擋住退路，試著游出去看看！'
+    : '⬆️ 漲潮滿潮！水面升高，現在可以自由飛越石牆了！', 4.0);
+}
+
+document.getElementById('diveBtn').addEventListener('click', () => {
+  menuOverlay.classList.add('hidden');
+  state.inDive = true;
+  setAudio(true);
+  showToast('🌊 歡迎潛入雙心石滬！用 WASD 游泳、按 T 體驗退潮受困');
+});
+document.getElementById('openMenuBtn').addEventListener('click', () => {
+  menuOverlay.classList.remove('hidden');
+  state.inDive = false;
+  if (document.pointerLockElement) document.exitPointerLock();
+});
+toggleTideBtn.addEventListener('click', toggleTide);
+document.querySelectorAll('.vp-btn').forEach(b => b.addEventListener('click', () => jumpToViewpoint(parseInt(b.dataset.vp, 10))));
+
+window.addEventListener('keydown', e => {
+  if (['KeyW','KeyA','KeyS','KeyD','KeyE','KeyQ','Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) {
+    e.preventDefault();
+  }
+  state.keys[e.code] = true;
+  if (e.code === 'Escape') {
+    menuOverlay.classList.remove('hidden');
+    state.inDive = false;
+    state.keys = {};
+    state.dragging = false;
+  } else if (e.code === 'KeyT') {
+    toggleTide();
+  } else if (e.code === 'KeyM') {
+    setAudio(!state.soundOn);
+    showToast(state.soundOn ? '🔊 深海音效：開' : '🔇 深海音效：關', 1.8);
+  } else if (e.code.startsWith('Digit')) {
+    const n = parseInt(e.code.replace('Digit', ''), 10);
+    if (n >= 1 && n <= 5) jumpToViewpoint(n);
+  }
+});
+window.addEventListener('keyup', e => { state.keys[e.code] = false; });
+// Clear stuck movement keys whenever window loses focus, visibility changes, or pointer lock toggles!
+window.addEventListener('blur', () => { state.keys = {}; state.dragging = false; });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { state.keys = {}; state.dragging = false; } });
+document.addEventListener('pointerlockchange', () => { state.dragging = false; });
+
+// Smooth mouse-drag look (prevent default text/image drag so keyboard + mouse never conflict!)
+renderer.domElement.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+  state.dragging = true;
+  state.lastPointer = { x: e.clientX, y: e.clientY };
+});
+window.addEventListener('pointerup', () => { state.dragging = false; });
+window.addEventListener('pointercancel', () => { state.dragging = false; });
+renderer.domElement.addEventListener('contextmenu', e => e.preventDefault());
+window.addEventListener('pointermove', e => {
+  if (document.pointerLockElement === renderer.domElement) {
+    state.yaw -= e.movementX * 0.0024;
+    state.pitch = Math.max(-1.42, Math.min(1.42, state.pitch - e.movementY * 0.0024));
+  } else if (state.dragging) {
+    const dx = e.clientX - state.lastPointer.x;
+    const dy = e.clientY - state.lastPointer.y;
+    state.lastPointer = { x: e.clientX, y: e.clientY };
+    state.yaw -= dx * 0.0042;
+    state.pitch = Math.max(-1.42, Math.min(1.42, state.pitch - dy * 0.0042));
+  }
+});
+renderer.domElement.addEventListener('dblclick', () => {
+  if (state.inDive && !document.pointerLockElement) renderer.domElement.requestPointerLock?.();
+});
+
+// =========================================================
+// 11. Main 60fps Swimming, Tide & Sliding Wall Physics Loop
+// =========================================================
+const euler = new THREE.Euler(0, 0, 0, 'YXZ');
+const fwd = new THREE.Vector3(), right = new THREE.Vector3();
+let lastTs = performance.now();
+
+function animate(ts) {
+  requestAnimationFrame(animate);
+  const dt = Math.min(0.05, (ts - lastTs) / 1000);
+  lastTs = ts;
+  state.time += dt;
+
+  // Smoothly animate water level between High Tide and Low Tide!
+  state.waterY += (state.targetWaterY - state.waterY) * Math.min(1, dt * 1.4);
+  sharedU.uTime.value = state.time;
+  sharedU.uWaterY.value = state.waterY;
+  waterMesh.position.y = state.waterY;
+  rayGroup.position.y = state.waterY - 5.5;
+
+  // Update Camera Look & Smooth WASD Gliding Swim
+  euler.set(state.pitch, state.yaw, 0, 'YXZ');
+  camera.quaternion.setFromEuler(euler);
+
+  if (state.inDive) {
+    const spd = (state.keys.ShiftLeft || state.keys.ShiftRight) ? 18.0 : 9.5;
+    fwd.set(0, 0, -1).applyQuaternion(camera.quaternion);
+    right.set(1, 0, 0).applyQuaternion(camera.quaternion);
+    const accel = new THREE.Vector3();
+    if (state.keys.KeyW || state.keys.ArrowUp)    accel.add(fwd);
+    if (state.keys.KeyS || state.keys.ArrowDown)  accel.sub(fwd);
+    if (state.keys.KeyD || state.keys.ArrowRight) accel.add(right);
+    if (state.keys.KeyA || state.keys.ArrowLeft)  accel.sub(right);
+    if (state.keys.KeyE || state.keys.Space)      accel.y += 0.85;
+    if (state.keys.KeyQ)                          accel.y -= 0.85;
+    if (accel.lengthSq() > 0) accel.normalize().multiplyScalar(spd);
+
+    const prevPos = camera.position.clone();
+    state.vel.lerp(accel, Math.min(1, dt * 5.0));
+    camera.position.addScaledVector(state.vel, dt);
+
+    // 100% PHYSICAL WATER-DEPTH CHECK (zero invisible air walls!):
+    // A fish/diver needs at least 1.15m of water depth between seabed and water surface to swim through.
+    // At Low Tide, the physical 滬門 sill and western beach rise right up to the water surface so you SEE why you can't pass!
+    const nextBedY = getBedY(camera.position.x, camera.position.z);
+    const waterDepthHere = state.waterY - nextBedY;
+    if (camera.position.y < 14 && waterDepthHere < 1.15) {
+      // Gently slide back from the visible shallow seabed/beach!
+      camera.position.x = prevPos.x;
+      camera.position.z = prevPos.z;
+      state.vel.multiplyScalar(-0.15);
+      if (state.isLowTide && state.trappedNoticeCooldown <= 0) {
+        showToast('🌊 退潮後這裡水太淺（海底礁石快露出水面），游不過去了！按 T 漲潮試試看！', 3.4);
+        state.trappedNoticeCooldown = 4.0;
+      }
+    }
+
+    // Keep safely above seabed
+    const minY = getBedY(camera.position.x, camera.position.z) + 0.95;
+    if (camera.position.y < minY) camera.position.y = minY;
+
+    // Smooth sliding collision against physical basalt stone walls
+    if (camera.position.y < WALL_CREST_Y + 0.65) {
+      const hit = closestWeirWall(camera.position.x, camera.position.z);
+      const minClearance = 1.9;
+      if (hit.dist < minClearance && hit.dist > 0.001) {
+        const push = (minClearance - hit.dist);
+        camera.position.x += (hit.nx / hit.dist) * push;
+        camera.position.z += (hit.nz / hit.dist) * push;
+        if (state.isLowTide && state.trappedNoticeCooldown <= 0) {
+          showToast('🪨 退潮水面低於石牆高度，往上也飛不過去了！按 T 漲潮就能越過石牆！', 3.2);
+          state.trappedNoticeCooldown = 4.5;
+        }
+      }
+    }
+    // At low tide, keep underwater swimmer below the physical water surface ceiling
+    if (state.isLowTide && camera.position.y < 14 && camera.position.y > state.waterY - 0.35) {
+      camera.position.y = state.waterY - 0.35;
+    }
+  }
+  if (state.trappedNoticeCooldown > 0) state.trappedNoticeCooldown -= dt;
+  if (state.toastTimer > 0) {
+    state.toastTimer -= dt;
+    if (state.toastTimer <= 0) toastEl.classList.remove('show');
+  }
+
+  // Switch Underwater vs Aerial Fog seamlessly!
+  const isUnder = camera.position.y < state.waterY;
+  scene.fog = isUnder ? underFog : aboveFog;
+  skyMat.uniforms.uUnder.value = isUnder ? 1.0 : 0.0;
+  rayGroup.visible = isUnder;
+  bubPoints.visible = isUnder;
+  motePoints.visible = isUnder;
+
+  // Animate Fish Schools & Manta Ray
+  fishAgents.forEach((f, i) => {
+    f.angle += f.speed * dt;
+    const cx = f.role === 'inner' ? 27 : (f.role === 'outer' ? -12 : 25);
+    const cz = f.role === 'inner' ? 0 : (f.role === 'outer' ? 1 : 0);
+    const x = cx + Math.cos(f.angle) * f.radius;
+    const z = cz + Math.sin(f.angle) * f.radius * 0.85;
+    const bed = getBedY(x, z);
+    const y = Math.min(state.waterY - 0.65, bed + f.yOff + Math.sin(state.time * 1.6 + f.seed) * 0.4);
+    const yaw = Math.atan2(-Math.cos(f.angle) * f.speed, -Math.sin(f.angle) * f.speed);
+    dummy.position.set(x, y, z);
+    dummy.rotation.set(0, yaw, 0);
+    dummy.scale.setScalar(f.size);
+    dummy.updateMatrix();
+    fishInst.setMatrixAt(i, dummy.matrix);
+  });
+  fishInst.instanceMatrix.needsUpdate = true;
+
+  // Manta ray glides gracefully right over the Inner Heart canopy!
+  const ma = state.time * 0.18;
+  manta.position.set(24 + Math.cos(ma) * 18, Math.max(3.2, state.waterY - 2.0), Math.sin(ma) * 14);
+  manta.rotation.y = -ma;
+
+  // Drift bubbles upward
+  const bp = bubGeo.attributes.position.array;
+  for (let i = 0; i < BUB_N; i++) {
+    bp[i*3+1] += dt * 0.85;
+    if (bp[i*3+1] > state.waterY - 0.2) bp[i*3+1] = 0.2;
+  }
+  bubGeo.attributes.position.needsUpdate = true;
+
+  renderer.render(scene, camera);
+}
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+requestAnimationFrame(animate);
+</script>
+</body>
+</html>
