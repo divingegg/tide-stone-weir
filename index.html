@@ -1,0 +1,2182 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>潮汐漲落與澎湖「雙心石滬」</title>
+<style>
+  :root {
+    --bg: #f0f6fa;
+    --panel: #ffffff;
+    --ink: #163042;
+    --muted: #527085;
+    --accent: #0284c7;
+    --accent-soft: #e0f2fe;
+    --rose: #e11d48;
+    --rose-soft: #ffe4e6;
+    --teal: #0d9488;
+    --amber: #d97706;
+    --border: #d5e4ee;
+    --shadow: 0 10px 30px rgba(15, 52, 78, 0.08);
+    --radius: 16px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, -apple-system, sans-serif;
+    background: linear-gradient(160deg, #eaf4fb 0%, #f5f9fc 50%, #e7f5f2 100%);
+    color: var(--ink);
+    min-height: 100vh;
+    line-height: 1.5;
+  }
+
+  .app {
+    max-width: 1380px;
+    margin: 0 auto;
+    padding: 16px 20px 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  /* Header */
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 20px;
+    box-shadow: var(--shadow);
+  }
+
+  .title-group {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .badge-ch {
+    background: linear-gradient(135deg, #0284c7, #0d9488);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 999px;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+  }
+
+  h1 {
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--ink);
+    letter-spacing: 0.3px;
+  }
+
+  .subtitle {
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .header-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .seg-group {
+    display: inline-flex;
+    background: #edf4f9;
+    padding: 3px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+  }
+
+  .seg-btn {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 6px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .seg-btn.active {
+    background: #fff;
+    color: var(--accent);
+    box-shadow: 0 2px 6px rgba(2, 132, 199, 0.14);
+  }
+
+  .btn-quiz {
+    border: none;
+    background: linear-gradient(135deg, #0d9488, #0f766e);
+    color: #fff;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 8px 14px;
+    border-radius: 10px;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(13, 148, 136, 0.24);
+    transition: transform 0.15s ease, filter 0.15s ease;
+  }
+  .btn-quiz:hover { filter: brightness(1.06); transform: translateY(-1px); }
+
+  /* Main Stage Grid */
+  .stage-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  .stage-grid.single-tide { grid-template-columns: 1fr; }
+  .stage-grid.single-tide .card-weir { display: none; }
+  .stage-grid.single-weir { grid-template-columns: 1fr; }
+  .stage-grid.single-weir .card-tide { display: none; }
+
+  @media (max-width: 960px) {
+    .stage-grid { grid-template-columns: 1fr; }
+  }
+
+  .canvas-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 16px;
+    border-bottom: 1px solid #ebf2f7;
+    background: #fafdff;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .card-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  .fig-tag {
+    background: #475569;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 5px;
+  }
+
+  .status-pill {
+    font-size: 12px;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    transition: all 0.25s ease;
+  }
+  .status-pill.high { background: #dbeafe; color: #1d4ed8; }
+  .status-pill.low { background: #fef3c7; color: #b45309; }
+  .status-pill.rising { background: #ffe4e6; color: #be123c; }
+  .status-pill.falling { background: #ccfbf1; color: #0f766e; }
+
+  .canvas-wrap {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 10.2;
+    background: #f8fcff;
+    overflow: hidden;
+  }
+
+  .stage-grid.single-tide .canvas-wrap,
+  .stage-grid.single-weir .canvas-wrap {
+    aspect-ratio: 16 / 8.2;
+  }
+
+  canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .card-caption {
+    padding: 9px 16px;
+    font-size: 13px;
+    color: var(--muted);
+    background: #f8fbfd;
+    border-top: 1px solid #ebf2f7;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .caption-text strong { color: var(--ink); }
+
+  .toggle-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    color: var(--muted);
+    cursor: pointer;
+    user-select: none;
+  }
+  .toggle-label input { accent-color: var(--accent); cursor: pointer; }
+
+  /* Controls & Tide Graph Panel */
+  .control-panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 18px;
+    box-shadow: var(--shadow);
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    gap: 16px;
+    align-items: center;
+  }
+
+  @media (max-width: 960px) {
+    .control-panel { grid-template-columns: 1fr; }
+  }
+
+  .playback-col {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .playback-top {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .btn-play {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: none;
+    background: var(--accent);
+    color: #fff;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    padding: 8px 16px;
+    border-radius: 10px;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(2, 132, 199, 0.25);
+    transition: all 0.15s ease;
+  }
+  .btn-play:hover { filter: brightness(1.07); }
+
+  .phase-btns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .phase-btn {
+    border: 1px solid var(--border);
+    background: #f8fbfd;
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 6px 11px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.18s ease;
+  }
+  .phase-btn:hover { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+  .phase-btn.active {
+    background: var(--ink);
+    color: #fff;
+    border-color: var(--ink);
+  }
+
+  .slider-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .time-readout {
+    min-width: 112px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+    background: #edf4f9;
+    padding: 5px 10px;
+    border-radius: 8px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+
+  input[type="range"] {
+    flex: 1;
+    accent-color: var(--accent);
+    height: 6px;
+    cursor: pointer;
+  }
+
+  .sub-controls {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+
+  .mini-select {
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--ink);
+    background: #f1f7fb;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 4px 8px;
+    cursor: pointer;
+  }
+
+  /* Tide Wave Mini-Chart */
+  .chart-col {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .chart-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .chart-header strong { color: var(--ink); font-size: 13px; }
+  .chart-box {
+    width: 100%;
+    height: 92px;
+    background: #f7fbfe;
+    border: 1px solid #dfecf5;
+    border-radius: 10px;
+    overflow: hidden;
+    cursor: ew-resize;
+  }
+
+  /* Interactive Terminology Deck */
+  .terms-panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 18px;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .terms-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .terms-header h2 {
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--ink);
+  }
+
+  .terms-hint {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .term-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .term-pill {
+    border: 1px solid var(--border);
+    background: #f8fbfd;
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 6px 13px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.18s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .term-pill .dot {
+    width: 8px; height: 8px; border-radius: 50%; display: inline-block;
+  }
+  .term-pill:hover {
+    border-color: var(--accent);
+    transform: translateY(-1px);
+  }
+  .term-pill.active {
+    background: var(--ink);
+    color: #fff;
+    border-color: var(--ink);
+    box-shadow: 0 4px 12px rgba(22, 48, 66, 0.2);
+  }
+
+  .term-detail {
+    background: linear-gradient(135deg, #f4faff 0%, #f1fbf9 100%);
+    border: 1px solid #d3e9f5;
+    border-radius: 12px;
+    padding: 12px 16px;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 6px 14px;
+    align-items: start;
+  }
+
+  .term-detail-title {
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--accent);
+    white-space: nowrap;
+  }
+
+  .term-detail-body {
+    font-size: 13.5px;
+    color: var(--ink);
+  }
+
+  .term-detail-tip {
+    grid-column: 1 / -1;
+    font-size: 12.5px;
+    color: #0f766e;
+    background: rgba(13, 148, 136, 0.08);
+    padding: 6px 10px;
+    border-radius: 8px;
+    margin-top: 2px;
+  }
+
+  /* Quiz Modal */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 35, 52, 0.55);
+    backdrop-filter: blur(4px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 100;
+  }
+  .modal-backdrop.open { display: flex; }
+
+  .modal {
+    background: #fff;
+    border-radius: 18px;
+    max-width: 560px;
+    width: 100%;
+    padding: 22px 24px;
+    box-shadow: 0 24px 60px rgba(10, 30, 50, 0.28);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .modal-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .modal-head h3 { font-size: 18px; font-weight: 800; }
+  .modal-close {
+    border: none;
+    background: #edf4f9;
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    font-size: 18px;
+    cursor: pointer;
+    color: var(--muted);
+  }
+
+  .quiz-q { font-size: 15px; font-weight: 700; color: var(--ink); }
+  .quiz-opts { display: flex; flex-direction: column; gap: 8px; }
+  .quiz-opt {
+    text-align: left;
+    border: 1.5px solid var(--border);
+    background: #fafdff;
+    padding: 10px 14px;
+    border-radius: 10px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ink);
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .quiz-opt:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-soft); }
+  .quiz-opt.correct { border-color: #10b981; background: #d1fae5; color: #065f46; }
+  .quiz-opt.wrong { border-color: #f43f5e; background: #ffe4e6; color: #9f1239; }
+
+  .quiz-feedback {
+    font-size: 13.5px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: #f1f7fb;
+    color: var(--ink);
+    display: none;
+  }
+  .quiz-feedback.show { display: block; }
+
+  .modal-foot {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .quiz-progress { font-size: 13px; color: var(--muted); font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- Header -->
+  <header>
+    <div class="title-group">
+      <div>
+        <h1>潮汐漲落與澎湖「雙心石滬」</h1>
+      </div>
+    </div>
+    <div class="header-actions">
+      <div class="seg-group" role="tablist" aria-label="檢視模式">
+        <button class="seg-btn active" data-view="dual">雙圖同步對照</button>
+        <button class="seg-btn" data-view="tide">僅看潮汐剖面</button>
+        <button class="seg-btn" data-view="weir">僅看雙心石滬</button>
+      </div>
+      <button class="btn-quiz" id="openQuizBtn">小測驗(4題)</button>
+    </div>
+  </header>
+
+  <!-- Main Dual / Single Canvas Stage -->
+  <section class="stage-grid" id="stageGrid">
+    <!-- Left Card: 3D Coastal Cross-Section (Fig 7-25) -->
+    <article class="canvas-card card-tide">
+      <div class="card-header">
+        <div class="card-title">
+          <span class="fig-tag">圖 7-25</span>
+          <span>潮汐漲落立體剖面示意圖</span>
+        </div>
+        <span class="status-pill" id="tideStatusPill">漲潮中</span>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="tideCanvas"></canvas>
+      </div>
+      <div class="card-caption">
+        <span class="caption-text" id="tideCaption">海水受月球與太陽引力影響，呈現週期性升降。</span>
+        <label class="toggle-label">
+          <input type="checkbox" id="toggleTideLabels" checked />
+          顯示名詞標註
+        </label>
+      </div>
+    </article>
+
+    <!-- Right Card: Penghu Twin Hearts Stone Weir -->
+    <article class="canvas-card card-weir">
+      <div class="card-header">
+        <div class="card-title">
+          <span class="fig-tag" style="background:#0d9488;">澎湖七美</span>
+          <span>雙心石滬捕魚原理（俯視動態）</span>
+        </div>
+        <span class="status-pill" id="weirStatusPill">魚群入滬</span>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="weirCanvas"></canvas>
+      </div>
+      <div class="card-caption">
+        <span class="caption-text" id="weirCaption"><strong>漲潮時：</strong>水位淹沒石牆，魚群順著伸腳游進滬房覓食。</span>
+        <label class="toggle-label">
+          <input type="checkbox" id="toggleWeirLabels" checked />
+          顯示構造名稱
+        </label>
+      </div>
+    </article>
+  </section>
+
+  <!-- Playback, Phase Shortcuts, Tide Type & Sine Curve -->
+  <section class="control-panel">
+    <div class="playback-col">
+      <div class="playback-top">
+        <button class="btn-play" id="playPauseBtn">⏸ 暫停動畫</button>
+        <div class="phase-btns">
+          <button class="phase-btn" data-phase="0.12">🌊 漲潮</button>
+          <button class="phase-btn" data-phase="0.25">⬆️ 滿潮</button>
+          <button class="phase-btn" data-phase="0.62">⬇️ 退潮</button>
+          <button class="phase-btn" data-phase="0.75">🦀 乾潮</button>
+        </div>
+      </div>
+
+      <div class="slider-row">
+        <div class="time-readout" id="timeReadout">00:00 ｜ +0.0 m</div>
+        <input type="range" id="phaseSlider" min="0" max="1000" value="120" aria-label="潮汐時間軸" />
+      </div>
+
+      <div class="sub-controls">
+        <label>
+          播放速度：
+          <select class="mini-select" id="speedSelect">
+            <option value="0.5">0.5x 慢速觀察</option>
+            <option value="1" selected>1.0x 標準</option>
+            <option value="2">2.0x 快速</option>
+          </select>
+        </label>
+        <label>
+          月相與潮差：
+          <select class="mini-select" id="tideModeSelect">
+            <option value="normal" selected>一般潮汐（潮差 2.6 m）</option>
+            <option value="spring">大潮：農曆初一／十五（潮差 3.6 m）</option>
+            <option value="neap">小潮：農曆初八／廿三（潮差 1.6 m）</option>
+          </select>
+        </label>
+      </div>
+    </div>
+
+    <div class="chart-col">
+      <div class="chart-header">
+        <strong>潮位變化曲線（1 個完整週期 ≈ 12 小時 25 分）</strong>
+        <span>拖曳曲線可自由控制水位</span>
+      </div>
+      <div class="chart-box">
+        <canvas id="chartCanvas"></canvas>
+      </div>
+    </div>
+  </section>
+
+  <!-- Interactive Terminology Cards -->
+  <section class="terms-panel">
+    <div class="terms-header">
+      <h2>📚 國中地科核心名詞點擊學習（點擊可於動畫中反白標示）</h2>
+      <span class="terms-hint">再次點擊同一名詞可取消反白</span>
+    </div>
+    <div class="term-pills" id="termPills">
+      <button class="term-pill active" data-term="high"><span class="dot" style="background:#e11d48;"></span>滿潮</button>
+      <button class="term-pill" data-term="low"><span class="dot" style="background:#d97706;"></span>乾潮</button>
+      <button class="term-pill" data-term="range"><span class="dot" style="background:#0284c7;"></span>潮差</button>
+      <button class="term-pill" data-term="flood"><span class="dot" style="background:#f43f5e;"></span>漲潮</button>
+      <button class="term-pill" data-term="ebb"><span class="dot" style="background:#0d9488;"></span>退潮</button>
+      <button class="term-pill" data-term="intertidal"><span class="dot" style="background:#10b981;"></span>潮間帶</button>
+      <button class="term-pill" data-term="wing"><span class="dot" style="background:#475569;"></span>石滬・伸腳</button>
+      <button class="term-pill" data-term="chamber"><span class="dot" style="background:#0891b2;"></span>石滬・滬房與滬門</button>
+    </div>
+    <div class="term-detail" id="termDetail">
+      <div class="term-detail-title" id="termTitle">滿潮（高潮）</div>
+      <div class="term-detail-body" id="termDesc">海水上漲到最高水位時的狀態。此時海水淹沒整個潮間帶，也完全淹過雙心石滬的玄武岩石牆，魚群會順著海流游進石滬覓食。</div>
+      <div class="term-detail-tip" id="termTip">💡 會考重點：相鄰兩次滿潮間隔約 12 小時 25 分；每天滿潮時間會比前一天延遲約 50 分鐘。</div>
+    </div>
+  </section>
+</div>
+
+<!-- Quiz Modal -->
+<div class="modal-backdrop" id="quizModal" role="dialog" aria-modal="true" aria-labelledby="quizModalTitle">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="quizModalTitle">🎯 潮汐與雙心石滬・小測驗</h3>
+      <button class="modal-close" id="closeQuizBtn" aria-label="關閉">×</button>
+    </div>
+    <div class="quiz-q" id="quizQuestion"></div>
+    <div class="quiz-opts" id="quizOptions"></div>
+    <div class="quiz-feedback" id="quizFeedback"></div>
+    <div class="modal-foot">
+      <span class="quiz-progress" id="quizProgress">第 1 / 4 題</span>
+      <button class="btn-play" id="nextQuizBtn" style="display:none;">下一題 →</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  // =========================================================
+  // 1. State & Terminology Data
+  // =========================================================
+  const state = {
+    // phase in [0, 1): 0 = mid rising, 0.25 = high tide (滿潮), 0.5 = mid falling, 0.75 = low tide (乾潮)
+    phase: 0.12,
+    playing: true,
+    speed: 1.0,
+    tideMode: 'normal', // 'normal' | 'spring' | 'neap'
+    showTideLabels: true,
+    showWeirLabels: true,
+    activeTerm: 'high',
+    timeSec: 0,
+    lastTs: performance.now(),
+  };
+
+  const TIDE_MODES = {
+    normal: { label: '一般潮汐', amp: 0.78, meters: 2.6 },
+    spring: { label: '大潮（初一／十五）', amp: 1.0, meters: 3.6 },
+    neap:   { label: '小潮（初八／廿三）', amp: 0.48, meters: 1.6 },
+  };
+
+  const TERMS = {
+    high: {
+      title: '滿潮（高潮）',
+      desc: '海水上漲到「最高水位」的時間點。此時海水淹沒潮間帶，也完全淹過雙心石滬的石牆，魚群會隨著海流游進石滬內覓食。',
+      tip: '💡 會考重點：一天通常有兩次滿潮，相鄰兩次滿潮間隔約 12 小時 25 分；每天的滿潮時間約比前一天晚 50 分鐘。',
+      jumpPhase: null
+    },
+    low: {
+      title: '乾潮（低潮）',
+      desc: '海水下降到「最低水位」的時間點。此時潮間帶完全露出水面，雙心石滬的石牆高出水面，魚群被困在心形滬房內。',
+      tip: '💡 漁民智慧：漁民通常選在「退潮中～乾潮前」涉水巡滬捕魚，此時魚群集中且石滬內仍保有些許海水。',
+      jumpPhase: null
+    },
+    range: {
+      title: '潮差',
+      desc: '「滿潮水位」與「乾潮水位」之間的高度差。潮差越大的海岸，水位升降越明顯，越適合建造石滬或進行潮汐發電。',
+      tip: '💡 會考重點：農曆初一（朔）與十五（望）日月引力相加，潮差最大稱為「大潮」；初八、廿三日月垂直，潮差最小稱為「小潮」。',
+      jumpPhase: null
+    },
+    flood: {
+      title: '漲潮',
+      desc: '海水水位從乾潮逐漸「上升」到滿潮的過程（約需 6 小時 12 分半）。魚群與海藻隨海流向岸邊移動，魚群也趁此時游入石滬。',
+      tip: '💡 觀察重點：看左圖紅色向上箭頭與右圖順著「伸腳」游進心形石牆的銀色魚群！',
+      jumpPhase: null
+    },
+    ebb: {
+      title: '退潮（落潮）',
+      desc: '海水水位從滿潮逐漸「下降」到乾潮的過程（約需 6 小時 12 分半）。水位降到石牆高度以下後，魚群來不及游出便被困在石滬裡。',
+      tip: '💡 觀察重點：看左圖紅色向下箭頭，以及右圖石牆露出水面後，魚群撞到圓弧石牆轉彎的樣子。',
+      jumpPhase: null
+    },
+    intertidal: {
+      title: '潮間帶',
+      desc: '介於「滿潮線」與「乾潮線」之間的海岸帶狀區域。滿潮時被海水淹沒，乾潮時露出水面，是螃蟹、貝類、海藻等耐乾濕交替生物的家園。',
+      tip: '💡 延伸連結：澎湖雙心石滬就是利用玄武岩與珊瑚礁，建在坡度平緩、潮差明顯的「潮間帶」上！',
+      jumpPhase: null
+    },
+    wing: {
+      title: '石滬構造・伸腳（滬岸）',
+      desc: '從滬房向外延伸的長弧形石堤。利用洄游魚類「喜歡沿著障礙物邊緣游動」的習性，像雙臂一樣把魚群引導進心形滬房內。',
+      tip: '💡 建造智慧：伸腳越長，集魚範圍越廣；澎湖先民以「亂石砌」工法堆疊玄武岩與硓𥑮石，不用水泥也能抗浪。',
+      jumpPhase: null
+    },
+    chamber: {
+      title: '石滬構造・滬房與滬門',
+      desc: '兩顆愛心形狀的石牆區域即為「滬房」，入口處向內彎曲的開口稱為「滬門（螺鉤彎）」。魚群游入後易進難出，退潮時就被困在滬房水池中。',
+      tip: '💡 為什麼是雙心？雙層心形設計形成兩道關卡，能將魚群更有效集中到內滬房，大幅降低魚群逃脫的機會。',
+      jumpPhase: null
+    }
+  };
+
+  // =========================================================
+  // 2. Helper Functions for Tide Kinematics
+  // =========================================================
+  // Returns normalized water height in [-1, 1] * amp
+  function getWaterNorm() {
+    const amp = TIDE_MODES[state.tideMode].amp;
+    return Math.sin(state.phase * Math.PI * 2) * amp;
+  }
+
+  // Returns derivative (>0 rising, <0 falling)
+  function getWaterSlope() {
+    return Math.cos(state.phase * Math.PI * 2);
+  }
+
+  // Returns phase category
+  function getPhaseInfo() {
+    const s = Math.sin(state.phase * Math.PI * 2);
+    const c = Math.cos(state.phase * Math.PI * 2);
+    if (s > 0.90) return { key: 'high', name: '滿潮（最高水位）', cls: 'high' };
+    if (s < -0.90) return { key: 'low', name: '乾潮（最低水位）', cls: 'low' };
+    if (c >= 0) return { key: 'rising', name: '漲潮中（水位上升）', cls: 'rising' };
+    return { key: 'falling', name: '退潮中（水位下降）', cls: 'falling' };
+  }
+
+  // Format simulated clock time over 12h 25m (745 minutes)
+  function formatTideClock() {
+    const totalMin = Math.floor(state.phase * 745);
+    const hh = String(Math.floor(totalMin / 60)).padStart(2, '0');
+    const mm = String(totalMin % 60).padStart(2, '0');
+    const m = TIDE_MODES[state.tideMode].meters;
+    const hVal = (Math.sin(state.phase * Math.PI * 2) * (m / 2));
+    const sign = hVal >= 0 ? '+' : '';
+    return `${hh}:${mm} ｜ ${sign}${hVal.toFixed(1)} m`;
+  }
+
+  // =========================================================
+  // 3. Canvas Setup (HiDPI)
+  // =========================================================
+  const tideCanvas = document.getElementById('tideCanvas');
+  const tideCtx = tideCanvas.getContext('2d');
+  const weirCanvas = document.getElementById('weirCanvas');
+  const weirCtx = weirCanvas.getContext('2d');
+  const chartCanvas = document.getElementById('chartCanvas');
+  const chartCtx = chartCanvas.getContext('2d');
+
+  function resizeCanvas(canvas) {
+    const rect = canvas.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(10, Math.round(rect.width * dpr));
+    const h = Math.max(10, Math.round(rect.height * dpr));
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+    }
+    return { w: rect.width, h: rect.height, dpr };
+  }
+
+  // =========================================================
+  // 4. Procedural Entities: Fish, Seaweed, Crab (Section View)
+  // =========================================================
+  const sectionFish = Array.from({ length: 12 }, (_, i) => ({
+    u: 0.42 + (i % 5) * 0.11 + Math.random() * 0.05, // 0..1 across water horizontal
+    v: 0.18 + Math.floor(i / 5) * 0.25 + Math.random() * 0.12, // depth fraction
+    size: 7 + (i % 3) * 2.5,
+    speed: 0.35 + Math.random() * 0.35,
+    phase: Math.random() * Math.PI * 2,
+    dir: i % 2 === 0 ? 1 : -1,
+  }));
+
+  const seaweeds = [
+    { xRatio: 0.69, yRatio: 0.82, blades: 5, h: 36, hue: 128 },
+    { xRatio: 0.76, yRatio: 0.70, blades: 6, h: 48, hue: 120 },
+    { xRatio: 0.81, yRatio: 0.68, blades: 4, h: 34, hue: 132 },
+    { xRatio: 0.62, yRatio: 0.84, blades: 4, h: 28, hue: 124 },
+  ];
+
+  // =========================================================
+  // 5. Twin Hearts Stone Weir Geometry & Fish Simulation
+  // =========================================================
+  // Normalized coordinate space [0..1, 0..1] for the weir canvas
+  // Heart 1 (Outer / Left heart): centered around (0.43, 0.48)
+  // Heart 2 (Inner / Right heart): centered around (0.67, 0.47)
+  // Long wings (伸腳): extending left-top and bottom-right
+  function buildWeirPolylines() {
+    // Upper wing (北側伸腳) -> loops into Outer Heart upper lobe -> inward hook (滬門)
+    const upperWing = [
+      [0.04, 0.25], [0.14, 0.28], [0.24, 0.30], [0.33, 0.27],
+      [0.42, 0.25], [0.51, 0.28], [0.58, 0.34], [0.64, 0.38],
+      // Outer heart top-right enters inner heart upper wall
+      [0.72, 0.30], [0.80, 0.30], [0.87, 0.37], [0.89, 0.48],
+      [0.85, 0.59], [0.76, 0.66], [0.66, 0.66], [0.57, 0.61],
+      [0.52, 0.55], [0.59, 0.51], [0.67, 0.49] // inner heart lower hook
+    ];
+
+    // Inner heart upper inward hook (滬門上鉤)
+    const innerTopHook = [
+      [0.64, 0.38], [0.69, 0.42], [0.74, 0.44]
+    ];
+
+    // Outer heart lower lobe + Lower wing (南側伸腳)
+    const lowerWing = [
+      [0.48, 0.94], [0.43, 0.80], [0.39, 0.67], [0.35, 0.56],
+      // Outer heart lower lobe
+      [0.29, 0.52], [0.27, 0.44], [0.32, 0.39], [0.38, 0.41], [0.43, 0.44] // outer heart hook
+    ];
+
+    // Outer heart connecting wall to inner heart
+    const midBridge = [
+      [0.35, 0.56], [0.43, 0.59], [0.52, 0.55]
+    ];
+
+    // Outer heart upper-left lobe
+    const outerTopLobe = [
+      [0.24, 0.30], [0.27, 0.37], [0.33, 0.38]
+    ];
+
+    return { upperWing, innerTopHook, lowerWing, midBridge, outerTopLobe };
+  }
+
+  const WEIR_LINES = buildWeirPolylines();
+
+  // Flatten wall segments for simple collision / guiding
+  const WEIR_SEGMENTS = [];
+  Object.values(WEIR_LINES).forEach(poly => {
+    for (let i = 0; i < poly.length - 1; i++) {
+      WEIR_SEGMENTS.push([poly[i], poly[i + 1]]);
+    }
+  });
+
+  // Pre-generate realistic basalt stone pebbles along each polyline
+  const WEIR_STONES = [];
+  Object.values(WEIR_LINES).forEach(poly => {
+    for (let i = 0; i < poly.length - 1; i++) {
+      const [x1, y1] = poly[i];
+      const [x2, y2] = poly[i + 1];
+      const dist = Math.hypot(x2 - x1, y2 - y1);
+      const steps = Math.max(4, Math.floor(dist * 75));
+      for (let s = 0; s <= steps; s++) {
+        const t = s / steps;
+        const bx = x1 + (x2 - x1) * t;
+        const by = y1 + (y2 - y1) * t;
+        for (let k = 0; k < 2; k++) {
+          WEIR_STONES.push({
+            x: bx + (Math.random() - 0.5) * 0.018,
+            y: by + (Math.random() - 0.5) * 0.018,
+            r: 0.0055 + Math.random() * 0.0055,
+            shade: 0.72 + Math.random() * 0.45,
+            rot: Math.random() * Math.PI,
+          });
+        }
+      }
+    }
+  });
+
+  // Weir fish agents
+  // Two groups: "weirFish" that swim in during flood & get trapped in the two hearts during ebb
+  const weirFish = Array.from({ length: 24 }, (_, i) => {
+    const targetHeart = i < 14 ? 'inner' : 'outer';
+    return {
+      x: 0.12 + Math.random() * 0.25,
+      y: 0.12 + Math.random() * 0.76,
+      vx: 0.04,
+      vy: 0,
+      angle: 0,
+      size: 6.5 + (i % 3) * 1.8,
+      targetHeart,
+      seed: Math.random() * 100,
+      trapped: i < 20, // 20 fish enter & get trapped; 4 stay outside in open sea
+    };
+  });
+
+  function updateWeirFish(dt) {
+    const waterNorm = getWaterNorm(); // -1..+1
+    const wallCrest = -0.05; // when waterNorm > wallCrest, walls are submerged
+    const submerged = waterNorm > wallCrest;
+    const slope = getWaterSlope();
+
+    weirFish.forEach((f, idx) => {
+      const t = state.timeSec + f.seed;
+      let tx, ty;
+
+      if (!f.trapped) {
+        // Open sea fish swimming gently in upper-right / bottom-left open sea
+        tx = 0.18 + Math.sin(t * 0.45 + idx) * 0.12;
+        ty = 0.78 + Math.cos(t * 0.55 + idx) * 0.10;
+      } else if (submerged && slope >= 0) {
+        // Flood tide: fish follow the 伸腳 into the hearts!
+        const progress = Math.min(1, Math.max(0, (waterNorm + 0.4) / 1.1));
+        if (f.targetHeart === 'inner') {
+          tx = 0.22 + progress * 0.50 + Math.sin(t * 1.3) * 0.045;
+          ty = 0.34 + progress * 0.15 + Math.cos(t * 1.1) * 0.055;
+        } else {
+          tx = 0.20 + progress * 0.26 + Math.sin(t * 1.2) * 0.04;
+          ty = 0.52 - progress * 0.05 + Math.cos(t * 1.4) * 0.045;
+        }
+      } else if (submerged && slope < 0) {
+        // High tide turning to ebb: milling around inside hearts
+        if (f.targetHeart === 'inner') {
+          tx = 0.73 + Math.cos(t * 1.25) * 0.075;
+          ty = 0.48 + Math.sin(t * 1.55) * 0.085;
+        } else {
+          tx = 0.46 + Math.cos(t * 1.35) * 0.065;
+          ty = 0.46 + Math.sin(t * 1.45) * 0.065;
+        }
+      } else {
+        // Ebb / Low tide: wall exposed! Fish are TRAPPED inside the heart pools, circling anxiously
+        if (f.targetHeart === 'inner') {
+          tx = 0.74 + Math.cos(t * 2.1 + idx) * 0.072;
+          ty = 0.49 + Math.sin(t * 2.3 + idx) * 0.078;
+        } else {
+          tx = 0.46 + Math.cos(t * 1.9 + idx) * 0.058;
+          ty = 0.47 + Math.sin(t * 2.1 + idx) * 0.058;
+        }
+      }
+
+      const dx = tx - f.x;
+      const dy = ty - f.y;
+      const desiredVx = dx * 2.4;
+      const desiredVy = dy * 2.4;
+      f.vx += (desiredVx - f.vx) * Math.min(1, dt * 3.5);
+      f.vy += (desiredVy - f.vy) * Math.min(1, dt * 3.5);
+      f.x += f.vx * dt;
+      f.y += f.vy * dt;
+
+      if (Math.hypot(f.vx, f.vy) > 0.002) {
+        f.angle = Math.atan2(f.vy, f.vx);
+      }
+    });
+  }
+
+  // =========================================================
+  // 6. Draw Left Canvas: Fig 7-25 3D Coastal Cross-Section
+  // =========================================================
+  function drawTideSection() {
+    const { w, h, dpr } = resizeCanvas(tideCanvas);
+    const ctx = tideCtx;
+    ctx.save();
+    ctx.scale(dpr, dpr);
+
+    // Soft sky background
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, h);
+    skyGrad.addColorStop(0, '#eef7fd');
+    skyGrad.addColorStop(1, '#ffffff');
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, w, h);
+
+    // Coordinate layout matching Textbook Fig 7-25 (3D isometric block)
+    // Top-left rocky shore -> sloping down to bottom-right
+    const amp = TIDE_MODES[state.tideMode].amp;
+    const waterNorm = getWaterNorm(); // in [-amp, +amp]
+    const slopeDir = getWaterSlope(); // >0 rising, <0 falling
+
+    // Key 3D block vertices (normalized to w, h)
+    // Front cut face:
+    const pShoreTop    = { x: w * 0.07, y: h * 0.35 };
+    const pSlopeStart  = { x: w * 0.19, y: h * 0.40 };
+    const pSlopeMid    = { x: w * 0.42, y: h * 0.63 };
+    const pSlopeBottom = { x: w * 0.60, y: h * 0.87 };
+    const pSoilBL      = { x: w * 0.07, y: h * 0.81 };
+    const pSoilBR      = { x: w * 0.60, y: h * 0.93 };
+
+    // Right depth vector (isometric projection going up-right)
+    const dxIso = w * 0.27;
+    const dyIso = -h * 0.14;
+
+    const pBackShore   = { x: pShoreTop.x + dxIso, y: pShoreTop.y + dyIso };
+    const pBackSlope0  = { x: pSlopeStart.x + dxIso, y: pSlopeStart.y + dyIso };
+    const pBackBottom  = { x: pSlopeBottom.x + dxIso, y: pSlopeBottom.y + dyIso };
+    const pBackSoilBR  = { x: pSoilBR.x + dxIso, y: pSoilBR.y + dyIso };
+
+    // Water levels on the right front edge (x = pSlopeBottom.x):
+    // High tide & Low tide vertical coordinates at front-right corner
+    const yMidFront = h * 0.57;
+    const maxHalfSpan = h * 0.135; // half of tidal range at amp=1
+    const yHighFront = yMidFront - maxHalfSpan * amp;
+    const yLowFront  = yMidFront + maxHalfSpan * amp;
+    const yCurrFront = yMidFront - maxHalfSpan * waterNorm;
+
+    // Helper: find intersection X on the front slope for a given Y
+    function slopeXAtY(targetY) {
+      // Piecewise linear from pSlopeStart -> pSlopeMid -> pSlopeBottom
+      if (targetY <= pSlopeStart.y) return pSlopeStart.x;
+      if (targetY <= pSlopeMid.y) {
+        const t = (targetY - pSlopeStart.y) / (pSlopeMid.y - pSlopeStart.y);
+        return pSlopeStart.x + t * (pSlopeMid.x - pSlopeStart.x);
+      }
+      const t = Math.min(1, (targetY - pSlopeMid.y) / (pSlopeBottom.y - pSlopeMid.y));
+      return pSlopeMid.x + t * (pSlopeBottom.x - pSlopeMid.x);
+    }
+
+    const xCurrShore = slopeXAtY(yCurrFront);
+    const xHighShore = slopeXAtY(yHighFront);
+    const xLowShore  = slopeXAtY(yLowFront);
+
+    // ---- A. Draw Coastal Forest / Shrubs (Back-left) ----
+    drawCoastalTrees(ctx, w, h);
+
+    // ---- B. Draw Seabed Slope Surface (3D top face) ----
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(pSlopeStart.x, pSlopeStart.y);
+    ctx.lineTo(pSlopeMid.x, pSlopeMid.y);
+    ctx.lineTo(pSlopeBottom.x, pSlopeBottom.y);
+    ctx.lineTo(pBackBottom.x, pBackBottom.y);
+    ctx.lineTo(pSlopeMid.x + dxIso, pSlopeMid.y + dyIso);
+    ctx.lineTo(pBackSlope0.x, pBackSlope0.y);
+    ctx.closePath();
+
+    const bedGrad = ctx.createLinearGradient(pSlopeStart.x, pSlopeStart.y, pSlopeBottom.x, pSlopeBottom.y);
+    bedGrad.addColorStop(0, '#c4b89a');
+    bedGrad.addColorStop(0.28, '#8fa79b');
+    bedGrad.addColorStop(0.65, '#4c756d');
+    bedGrad.addColorStop(1, '#315452');
+    ctx.fillStyle = bedGrad;
+    ctx.fill();
+
+    // Subtle seabed ripples / rock ridges
+    ctx.strokeStyle = 'rgba(255,255,255,0.14)';
+    ctx.lineWidth = 1.2;
+    for (let i = 1; i <= 9; i++) {
+      const t = i / 10;
+      const sx = pSlopeStart.x + t * (pSlopeBottom.x - pSlopeStart.x);
+      const sy = pSlopeStart.y + t * (pSlopeBottom.y - pSlopeStart.y);
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.quadraticCurveTo(
+        sx + dxIso * 0.5, sy + dyIso * 0.5 + Math.sin(i * 1.7) * 5,
+        sx + dxIso, sy + dyIso
+      );
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // ---- C. Highlight Intertidal Zone (潮間帶) when selected or subtle ----
+    const highlightIntertidal = state.activeTerm === 'intertidal';
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(xHighShore, yHighFront);
+    ctx.lineTo(xLowShore, yLowFront);
+    ctx.lineTo(xLowShore + dxIso, yLowFront + dyIso);
+    ctx.lineTo(xHighShore + dxIso, yHighFront + dyIso);
+    ctx.closePath();
+    if (highlightIntertidal) {
+      const pulse = 0.28 + 0.14 * Math.sin(state.timeSec * 5);
+      ctx.fillStyle = `rgba(16, 185, 129, ${pulse})`;
+      ctx.fill();
+      ctx.strokeStyle = '#059669';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 4]);
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = 'rgba(16, 185, 129, 0.08)';
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // ---- D. Draw Coastal Rocks on top of shore ----
+    drawCoastalRocks(ctx, w, h, pShoreTop, pSlopeStart, dxIso, dyIso);
+
+    // ---- E. Draw Crab on the seabed (in intertidal zone!) ----
+    const crabBaseX = (xHighShore + xLowShore) * 0.52 + dxIso * 0.34;
+    const crabBaseY = (yHighFront + yLowFront) * 0.52 + dyIso * 0.34;
+    const crabUnderwater = yCurrFront < (yHighFront + yLowFront) * 0.52;
+    const crabWalk = crabUnderwater ? 0 : Math.sin(state.timeSec * 2.2) * 8;
+    drawCrab(ctx, crabBaseX + crabWalk, crabBaseY - crabWalk * 0.35, crabUnderwater, state.timeSec);
+
+    // ---- F. Draw Seaweed (subtidal / lower intertidal) ----
+    seaweeds.forEach(sw => {
+      const sx = w * sw.xRatio;
+      const sy = h * sw.yRatio;
+      drawSeaweed(ctx, sx, sy, sw.blades, sw.h, sw.hue, state.timeSec, slopeDir);
+    });
+
+    // ---- G. Draw Swimming Fish inside Water Volume ----
+    const waterDepthPx = Math.max(8, pSlopeBottom.y - yCurrFront);
+    sectionFish.forEach((f, idx) => {
+      const swimShift = Math.sin(state.timeSec * f.speed + f.phase) * 18;
+      // Fish move slightly shoreward during flood tide, seaward during ebb tide
+      const tideDrift = waterNorm * -22;
+      const fx = Math.max(
+        xCurrShore + 24,
+        Math.min(pSlopeBottom.x + dxIso * 0.72, xCurrShore + 35 + f.u * (pSlopeBottom.x - xCurrShore + dxIso * 0.45) + swimShift + tideDrift)
+      );
+      const isoOffset = ((fx - xCurrShore) / (pSlopeBottom.x + dxIso - xCurrShore)) * dyIso * 0.65;
+      const fy = yCurrFront + 12 + f.v * (waterDepthPx * 0.52) + isoOffset + Math.cos(state.timeSec * 2 + f.phase) * 3;
+      const facingLeft = slopeDir > 0.15 ? true : (slopeDir < -0.15 ? false : f.dir < 0);
+      drawSmallFish(ctx, fx, fy, f.size, facingLeft ? Math.PI : 0, '#1e5b88', '#68b5e8', state.timeSec * 7 + idx);
+    });
+
+    // ---- H. Draw 3D Translucent Water Volume ----
+    // 1) Water Top Surface (parallelogram from shoreline to right edge)
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(xCurrShore, yCurrFront);
+    ctx.lineTo(pSlopeBottom.x, yCurrFront);
+    ctx.lineTo(pBackBottom.x, yCurrFront + dyIso);
+    ctx.lineTo(xCurrShore + dxIso, yCurrFront + dyIso);
+    ctx.closePath();
+
+    const surfGrad = ctx.createLinearGradient(xCurrShore, yCurrFront, pBackBottom.x, yCurrFront + dyIso);
+    surfGrad.addColorStop(0, 'rgba(210, 242, 255, 0.72)');
+    surfGrad.addColorStop(0.5, 'rgba(138, 212, 248, 0.56)');
+    surfGrad.addColorStop(1, 'rgba(86, 182, 232, 0.62)');
+    ctx.fillStyle = surfGrad;
+    ctx.fill();
+
+    // Animated shoreline foam wave
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+    ctx.lineWidth = 3.2;
+    ctx.beginPath();
+    for (let s = 0; s <= 16; s++) {
+      const t = s / 16;
+      const wx = xCurrShore + t * dxIso + Math.sin(state.timeSec * 4 + s * 0.9) * 2.5;
+      const wy = yCurrFront + t * dyIso + Math.cos(state.timeSec * 3.5 + s * 0.8) * 1.5;
+      if (s === 0) ctx.moveTo(wx, wy);
+      else ctx.lineTo(wx, wy);
+    }
+    ctx.stroke();
+
+    // Shimmering water surface ripples
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+    ctx.lineWidth = 1.2;
+    for (let r = 0; r < 5; r++) {
+      const frac = 0.2 + r * 0.16;
+      const rx1 = xCurrShore + frac * (pSlopeBottom.x - xCurrShore) + Math.sin(state.timeSec * 2 + r) * 6;
+      const ry1 = yCurrFront + Math.sin(state.timeSec * 2.5 + r) * 1.5;
+      ctx.beginPath();
+      ctx.moveTo(rx1 + dxIso * 0.12, ry1 + dyIso * 0.12);
+      ctx.lineTo(rx1 + dxIso * 0.78, ry1 + dyIso * 0.78);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // 2) Water Front Cut Face (translucent blue glass)
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(xCurrShore, yCurrFront);
+    ctx.lineTo(pSlopeBottom.x, yCurrFront);
+    ctx.lineTo(pSlopeBottom.x, pSlopeBottom.y);
+    if (yCurrFront < pSlopeMid.y) {
+      ctx.lineTo(pSlopeMid.x, pSlopeMid.y);
+    }
+    ctx.closePath();
+
+    const frontWGrad = ctx.createLinearGradient(0, yCurrFront, 0, pSlopeBottom.y);
+    frontWGrad.addColorStop(0, 'rgba(56, 172, 232, 0.42)');
+    frontWGrad.addColorStop(1, 'rgba(14, 108, 168, 0.60)');
+    ctx.fillStyle = frontWGrad;
+    ctx.fill();
+    ctx.restore();
+
+    // 3) Water Right Side Face
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(pSlopeBottom.x, yCurrFront);
+    ctx.lineTo(pBackBottom.x, yCurrFront + dyIso);
+    ctx.lineTo(pBackBottom.x, pBackBottom.y);
+    ctx.lineTo(pSlopeBottom.x, pSlopeBottom.y);
+    ctx.closePath();
+
+    const rightWGrad = ctx.createLinearGradient(pSlopeBottom.x, yCurrFront, pBackBottom.x, pBackBottom.y);
+    rightWGrad.addColorStop(0, 'rgba(42, 152, 218, 0.56)');
+    rightWGrad.addColorStop(1, 'rgba(12, 86, 142, 0.72)');
+    ctx.fillStyle = rightWGrad;
+    ctx.fill();
+    ctx.restore();
+
+    // ---- I. Draw 3D Earth / Soil Cut Block (Front & Right Base) ----
+    // Front soil face
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(pShoreTop.x, pShoreTop.y);
+    ctx.lineTo(pSlopeStart.x, pSlopeStart.y);
+    ctx.lineTo(pSlopeMid.x, pSlopeMid.y);
+    ctx.lineTo(pSlopeBottom.x, pSlopeBottom.y);
+    ctx.lineTo(pSoilBR.x, pSoilBR.y);
+    ctx.lineTo(pSoilBL.x, pSoilBL.y);
+    ctx.closePath();
+
+    const soilGrad = ctx.createLinearGradient(pShoreTop.x, pShoreTop.y, pSoilBL.x, pSoilBL.y);
+    soilGrad.addColorStop(0, '#7c6244');
+    soilGrad.addColorStop(0.5, '#6d5338');
+    soilGrad.addColorStop(1, '#58412a');
+    ctx.fillStyle = soilGrad;
+    ctx.fill();
+
+    // Soil strata lines
+    ctx.strokeStyle = 'rgba(255, 232, 200, 0.12)';
+    ctx.lineWidth = 1.5;
+    for (let k = 1; k <= 4; k++) {
+      ctx.beginPath();
+      ctx.moveTo(pShoreTop.x, pShoreTop.y + k * 28);
+      ctx.lineTo(pSoilBR.x, pSoilBR.y - (5 - k) * 14);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Right soil lip
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(pSlopeBottom.x, pSlopeBottom.y);
+    ctx.lineTo(pBackBottom.x, pBackBottom.y);
+    ctx.lineTo(pBackSoilBR.x, pBackSoilBR.y);
+    ctx.lineTo(pSoilBR.x, pSoilBR.y);
+    ctx.closePath();
+    ctx.fillStyle = '#8b7352';
+    ctx.fill();
+    ctx.restore();
+
+    // ---- J. Scientific Annotations (滿潮、乾潮、潮差、漲潮、退潮、潮間帶) ----
+    if (state.showTideLabels) {
+      drawTideAnnotations(ctx, {
+        w, h, xHighShore, yHighFront, xLowShore, yLowFront,
+        pSlopeBottom, pBackBottom, dxIso, dyIso, slopeDir
+      });
+    }
+
+    ctx.restore();
+  }
+
+  function drawCoastalTrees(ctx, w, h) {
+    const puffs = [
+      [0.09, 0.25, 26, '#2d6a32'], [0.14, 0.20, 30, '#3a7d3c'], [0.20, 0.16, 32, '#2f6f34'],
+      [0.26, 0.14, 30, '#448c42'], [0.32, 0.13, 28, '#367838'], [0.38, 0.15, 26, '#4c9646'],
+      [0.12, 0.29, 22, '#4a9044'], [0.19, 0.24, 26, '#58a34d'], [0.26, 0.21, 28, '#468a42'],
+      [0.34, 0.19, 25, '#5ca851'], [0.41, 0.19, 20, '#3e803e'], [0.22, 0.27, 22, '#65b057'],
+    ];
+    puffs.forEach(([px, py, r, color]) => {
+      const sway = Math.sin(state.timeSec * 1.4 + px * 10) * 1.2;
+      ctx.beginPath();
+      ctx.arc(w * px + sway, h * py, r * (w / 620), 0, Math.PI * 2);
+      ctx.fillStyle = color;
+      ctx.fill();
+    });
+  }
+
+  function drawCoastalRocks(ctx, w, h, pShoreTop, pSlopeStart, dxIso, dyIso) {
+    const rocks = [
+      { t: 0.05, rx: 28, ry: 18, c1: '#a58c6c', c2: '#7a6347' },
+      { t: 0.28, rx: 32, ry: 21, c1: '#b29876', c2: '#826b4e' },
+      { t: 0.56, rx: 29, ry: 19, c1: '#9f8667', c2: '#735d42' },
+      { t: 0.82, rx: 26, ry: 16, c1: '#ad9473', c2: '#7e664a' },
+    ];
+    const scale = w / 620;
+    rocks.forEach(rk => {
+      const cx = pShoreTop.x + 28 * scale + rk.t * dxIso;
+      const cy = pShoreTop.y + 4 * scale + rk.t * dyIso;
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(cx - rk.rx * scale, cy + rk.ry * 0.6 * scale);
+      ctx.lineTo(cx - rk.rx * 0.7 * scale, cy - rk.ry * 0.8 * scale);
+      ctx.lineTo(cx + rk.rx * 0.2 * scale, cy - rk.ry * scale);
+      ctx.lineTo(cx + rk.rx * scale, cy - rk.ry * 0.2 * scale);
+      ctx.lineTo(cx + rk.rx * 0.85 * scale, cy + rk.ry * 0.75 * scale);
+      ctx.closePath();
+      const g = ctx.createLinearGradient(cx, cy - rk.ry * scale, cx, cy + rk.ry * scale);
+      g.addColorStop(0, rk.c1);
+      g.addColorStop(1, rk.c2);
+      ctx.fillStyle = g;
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(60, 42, 24, 0.35)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.restore();
+    });
+  }
+
+  function drawCrab(ctx, x, y, underwater, t) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.globalAlpha = underwater ? 0.75 : 1.0;
+    // Legs
+    ctx.strokeStyle = '#9a3412';
+    ctx.lineWidth = 1.6;
+    for (let s = -1; s <= 1; s += 2) {
+      for (let i = 0; i < 3; i++) {
+        ctx.beginPath();
+        ctx.moveTo(s * 6, -2 + i * 2.5);
+        ctx.lineTo(s * 13, 1 + i * 3 + Math.sin(t * 6 + i) * (underwater ? 0.5 : 1.5));
+        ctx.stroke();
+      }
+    }
+    // Claws (wave when exposed!)
+    const wave = underwater ? 0 : Math.sin(t * 4) * 3;
+    ctx.fillStyle = '#c2410c';
+    ctx.beginPath();
+    ctx.arc(-10, -6 - wave, 3.5, 0, Math.PI * 2);
+    ctx.arc(10, -6 + wave * 0.4, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+    // Shell
+    ctx.fillStyle = '#ea580c';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 8.5, 5.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // Eyes
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath();
+    ctx.arc(-3, -4.5, 1.3, 0, Math.PI * 2);
+    ctx.arc(3, -4.5, 1.3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawSeaweed(ctx, x, y, blades, height, hue, t, slopeDir) {
+    ctx.save();
+    const lean = slopeDir * -10; // bends with current
+    for (let i = 0; i < blades; i++) {
+      const ox = (i - blades / 2) * 4.5;
+      const bh = height * (0.7 + (i % 3) * 0.18);
+      const sway = Math.sin(t * 2.6 + i * 0.8 + x * 0.05) * 6 + lean;
+      ctx.strokeStyle = `hsl(${hue + i * 3}, 58%, ${34 + (i % 2) * 8}%)`;
+      ctx.lineWidth = 3.2;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(x + ox, y);
+      ctx.quadraticCurveTo(x + ox + sway * 0.5, y - bh * 0.55, x + ox + sway, y - bh);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawSmallFish(ctx, x, y, size, angle, bodyColor, bellyColor, tailPhase) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    const wag = Math.sin(tailPhase) * 2.2;
+    // Tail
+    ctx.fillStyle = bodyColor;
+    ctx.beginPath();
+    ctx.moveTo(-size * 0.7, 0);
+    ctx.lineTo(-size * 1.35, -size * 0.45 + wag);
+    ctx.lineTo(-size * 1.35, size * 0.45 + wag);
+    ctx.closePath();
+    ctx.fill();
+    // Body
+    const g = ctx.createLinearGradient(0, -size * 0.4, 0, size * 0.4);
+    g.addColorStop(0, bodyColor);
+    g.addColorStop(1, bellyColor);
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, size, size * 0.38, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // Eye
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(size * 0.55, -size * 0.08, size * 0.13, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath();
+    ctx.arc(size * 0.58, -size * 0.08, size * 0.07, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawArrow(ctx, x1, y1, x2, y2, color, width = 3, doubleHead = false) {
+    const headLen = 9 + width;
+    const angle = Math.atan2(y2 - y1, x2 - x1);
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = width;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+
+    const drawHead = (px, py, ang) => {
+      ctx.beginPath();
+      ctx.moveTo(px, py);
+      ctx.lineTo(px - headLen * Math.cos(ang - 0.42), py - headLen * Math.sin(ang - 0.42));
+      ctx.lineTo(px - headLen * Math.cos(ang + 0.42), py - headLen * Math.sin(ang + 0.42));
+      ctx.closePath();
+      ctx.fill();
+    };
+    drawHead(x2, y2, angle);
+    if (doubleHead) drawHead(x1, y1, angle + Math.PI);
+    ctx.restore();
+  }
+
+  function drawPillLabel(ctx, text, x, y, bg, fg, highlight = false) {
+    ctx.save();
+    ctx.font = highlight ? '800 13.5px "Noto Sans TC", sans-serif' : '700 12.5px "Noto Sans TC", sans-serif';
+    const padX = 8, padY = 4;
+    const tw = ctx.measureText(text).width;
+    const bw = tw + padX * 2;
+    const bh = 22;
+    ctx.shadowColor = highlight ? 'rgba(2, 132, 199, 0.35)' : 'rgba(15, 23, 42, 0.14)';
+    ctx.shadowBlur = highlight ? 10 : 4;
+    ctx.fillStyle = bg;
+    roundRect(ctx, x - bw / 2, y - bh / 2, bw, bh, 6);
+    ctx.fill();
+    if (highlight) {
+      ctx.strokeStyle = fg;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = fg;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, x, y + 0.5);
+    ctx.restore();
+  }
+
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function drawTideAnnotations(ctx, g) {
+    const { w, xHighShore, yHighFront, xLowShore, yLowFront, pSlopeBottom, pBackBottom, dxIso, dyIso, slopeDir } = g;
+    const yHighBack = yHighFront + dyIso;
+    const yLowBack  = yLowFront + dyIso;
+    const rightX = pBackBottom.x + 8;
+
+    // 1. Dashed Low Tide Reference Plane (乾潮線)
+    ctx.save();
+    ctx.strokeStyle = state.activeTerm === 'low' ? '#d97706' : 'rgba(225, 29, 72, 0.72)';
+    ctx.lineWidth = state.activeTerm === 'low' ? 2.6 : 1.6;
+    ctx.setLineDash([5, 4]);
+    ctx.beginPath();
+    ctx.moveTo(xLowShore, yLowFront);
+    ctx.lineTo(pSlopeBottom.x, yLowFront);
+    ctx.lineTo(pBackBottom.x, yLowBack);
+    ctx.stroke();
+    ctx.restore();
+
+    // 2. High Tide Reference Line on right edge (滿潮線)
+    ctx.save();
+    ctx.strokeStyle = state.activeTerm === 'high' ? '#e11d48' : 'rgba(225, 29, 72, 0.78)';
+    ctx.lineWidth = state.activeTerm === 'high' ? 2.8 : 1.8;
+    ctx.beginPath();
+    ctx.moveTo(pBackBottom.x - 4, yHighBack);
+    ctx.lineTo(rightX + 32, yHighBack);
+    ctx.moveTo(pBackBottom.x - 4, yLowBack);
+    ctx.lineTo(rightX + 32, yLowBack);
+    ctx.stroke();
+    ctx.restore();
+
+    // 3. 滿潮 & 乾潮 Labels
+    drawPillLabel(ctx, '滿潮', rightX + 20, yHighBack - 14,
+      state.activeTerm === 'high' ? '#ffe4e6' : 'rgba(255,255,255,0.92)', '#be123c', state.activeTerm === 'high');
+    drawPillLabel(ctx, '乾潮', rightX + 20, yLowBack + 15,
+      state.activeTerm === 'low' ? '#fef3c7' : 'rgba(255,255,255,0.92)', '#b45309', state.activeTerm === 'low');
+
+    // 4. 潮差 (Tidal Range) Double-Headed Blue Arrow
+    const rangeX = rightX + 12;
+    const isRangeHL = state.activeTerm === 'range';
+    drawArrow(ctx, rangeX, yHighBack + 3, rangeX, yLowBack - 3, '#0284c7', isRangeHL ? 4.2 : 3.0, true);
+    const meters = TIDE_MODES[state.tideMode].meters.toFixed(1);
+    drawPillLabel(ctx, `潮差 ${meters}m`, Math.min(w - 42, rangeX + 38), (yHighBack + yLowBack) / 2,
+      isRangeHL ? '#e0f2fe' : 'rgba(255,255,255,0.94)', '#0369a1', isRangeHL);
+
+    // 5. 漲潮 (Up Arrow) & 退潮 (Down Arrow) inside water right face
+    const floodX = pSlopeBottom.x + dxIso * 0.25;
+    const floodYLow = yLowFront + dyIso * 0.25;
+    const floodYHigh = yHighFront + dyIso * 0.25;
+    const isFloodActive = slopeDir > 0.08 || state.activeTerm === 'flood';
+    ctx.save();
+    ctx.globalAlpha = isFloodActive ? 1.0 : 0.35;
+    drawArrow(ctx, floodX, floodYLow - 2, floodX, floodYHigh + 4, '#e11d48', isFloodActive ? 3.5 : 2.2, false);
+    drawPillLabel(ctx, '漲潮', floodX - 24, (floodYLow + floodYHigh) / 2 + 4,
+      state.activeTerm === 'flood' ? '#ffe4e6' : 'rgba(255,255,255,0.88)', '#be123c', state.activeTerm === 'flood');
+    ctx.restore();
+
+    const ebbX = pSlopeBottom.x + dxIso * 0.72;
+    const ebbYLow = yLowFront + dyIso * 0.72;
+    const ebbYHigh = yHighFront + dyIso * 0.72;
+    const isEbbActive = slopeDir < -0.08 || state.activeTerm === 'ebb';
+    ctx.save();
+    ctx.globalAlpha = isEbbActive ? 1.0 : 0.35;
+    drawArrow(ctx, ebbX, ebbYHigh + 2, ebbX, ebbYLow - 4, '#0d9488', isEbbActive ? 3.5 : 2.2, false);
+    drawPillLabel(ctx, '退潮', ebbX + 24, (ebbYLow + ebbYHigh) / 2 - 4,
+      state.activeTerm === 'ebb' ? '#ccfbf1' : 'rgba(255,255,255,0.88)', '#0f766e', state.activeTerm === 'ebb');
+    ctx.restore();
+
+    // 6. 潮間帶 Label
+    if (state.activeTerm === 'intertidal') {
+      drawPillLabel(ctx, '潮間帶（漲淹退露）', (xHighShore + xLowShore) / 2 + dxIso * 0.5, (yHighFront + yLowFront) / 2 + dyIso * 0.5 - 18,
+        '#d1fae5', '#065f46', true);
+    }
+  }
+
+  // =========================================================
+  // 7. Draw Right Canvas: Penghu Twin Hearts Stone Weir
+  // =========================================================
+  function drawWeirScene() {
+    const { w, h, dpr } = resizeCanvas(weirCanvas);
+    const ctx = weirCtx;
+    ctx.save();
+    ctx.scale(dpr, dpr);
+
+    const waterNorm = getWaterNorm(); // -1..+1
+    const slopeDir = getWaterSlope();
+    // 0 = lowest tide, 1 = highest tide
+    const waterFrac = Math.max(0, Math.min(1, (waterNorm + 1) / 2));
+    const wallSubmerged = waterNorm > -0.05;
+    const submergeAlpha = Math.max(0, Math.min(1, (waterNorm + 0.15) / 0.55));
+
+    // ---- A. Ocean Seabed Base (Turquoise reef shallow -> deeper blue outer sea) ----
+    const seaGrad = ctx.createLinearGradient(0, 0, w, h);
+    // Darker deeper blue when high tide, brighter shallow reef green-amber when low tide
+    seaGrad.addColorStop(0, lerpColor('#1d8da8', '#0b4f78', waterFrac));
+    seaGrad.addColorStop(0.5, lerpColor('#2ca9a4', '#0e6d94', waterFrac));
+    seaGrad.addColorStop(1, lerpColor('#5fb89c', '#187c9e', waterFrac));
+    ctx.fillStyle = seaGrad;
+    ctx.fillRect(0, 0, w, h);
+
+    // Coral reef / sandy patches on seabed (more visible at low tide)
+    ctx.save();
+    ctx.globalAlpha = 0.28 + (1 - waterFrac) * 0.35;
+    // Inner heart shallow sandy bottom (just like the real photo!)
+    const sandGrad = ctx.createRadialGradient(w * 0.76, h * 0.56, 4, w * 0.75, h * 0.54, w * 0.14);
+    sandGrad.addColorStop(0, 'rgba(218, 226, 134, 0.85)');
+    sandGrad.addColorStop(1, 'rgba(218, 226, 134, 0)');
+    ctx.fillStyle = sandGrad;
+    ctx.beginPath();
+    ctx.ellipse(w * 0.75, h * 0.55, w * 0.14, h * 0.13, -0.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Outer heart turquoise pool glow
+    const poolGrad = ctx.createRadialGradient(w * 0.46, h * 0.46, 5, w * 0.46, h * 0.46, w * 0.16);
+    poolGrad.addColorStop(0, 'rgba(56, 228, 222, 0.65)');
+    poolGrad.addColorStop(1, 'rgba(56, 228, 222, 0)');
+    ctx.fillStyle = poolGrad;
+    ctx.beginPath();
+    ctx.ellipse(w * 0.46, h * 0.46, w * 0.16, h * 0.16, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // ---- B. Animated Tide Flow Arrows (when flooding or ebbing) ----
+    if (Math.abs(slopeDir) > 0.15) {
+      ctx.save();
+      const flowAlpha = Math.min(0.55, Math.abs(slopeDir) * 0.55);
+      ctx.strokeStyle = slopeDir > 0 ? `rgba(255, 255, 255, ${flowAlpha})` : `rgba(254, 240, 138, ${flowAlpha})`;
+      ctx.lineWidth = 2;
+      ctx.setLineDash([7, 7]);
+      ctx.lineDashOffset = -state.timeSec * 28 * (slopeDir > 0 ? 1 : -1);
+      // Flow along upper wing into hearts
+      ctx.beginPath();
+      ctx.moveTo(w * 0.08, h * 0.34);
+      ctx.quadraticCurveTo(w * 0.36, h * 0.38, w * 0.68, h * 0.48);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(w * 0.34, h * 0.84);
+      ctx.quadraticCurveTo(w * 0.34, h * 0.60, w * 0.46, h * 0.48);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // ---- C. Draw Swimming Fish (underneath surface glints) ----
+    weirFish.forEach((f, idx) => {
+      const px = f.x * w;
+      const py = f.y * h;
+      const isTrappedNow = f.trapped && !wallSubmerged;
+      const bodyCol = isTrappedNow ? '#f59e0b' : '#e0f2fe';
+      const bellyCol = isTrappedNow ? '#fef08a' : '#7dd3fc';
+      drawSmallFish(ctx, px, py, f.size * (w / 620), f.angle, bodyCol, bellyCol, state.timeSec * 9 + idx);
+    });
+
+    // ---- D. Draw Basalt Stone Walls of Twin Hearts (雙心石滬) ----
+    // 1) Wall underwater shadow
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    Object.values(WEIR_LINES).forEach(poly => {
+      ctx.beginPath();
+      poly.forEach(([nx, ny], i) => {
+        if (i === 0) ctx.moveTo(nx * w + 3, ny * h + 4);
+        else ctx.lineTo(nx * w + 3, ny * h + 4);
+      });
+      ctx.strokeStyle = 'rgba(6, 26, 40, 0.45)';
+      ctx.lineWidth = 15 * (w / 620);
+      ctx.stroke();
+    });
+    ctx.restore();
+
+    // 2) White water foam around emerged stones when tide is low/ebbing
+    if (!wallSubmerged) {
+      const foamAlpha = Math.min(0.75, (-waterNorm + 0.05) * 0.9);
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      Object.values(WEIR_LINES).forEach(poly => {
+        ctx.beginPath();
+        poly.forEach(([nx, ny], i) => {
+          if (i === 0) ctx.moveTo(nx * w, ny * h);
+          else ctx.lineTo(nx * w, ny * h);
+        });
+        ctx.strokeStyle = `rgba(224, 248, 255, ${foamAlpha * (0.75 + 0.25 * Math.sin(state.timeSec * 3.5))})`;
+        ctx.lineWidth = 18 * (w / 620);
+        ctx.stroke();
+      });
+      ctx.restore();
+    }
+
+    // 3) Individual dark basalt stones (玄武岩亂石砌)
+    WEIR_STONES.forEach(st => {
+      const sx = st.x * w;
+      const sy = st.y * h;
+      const sr = st.r * w;
+      // When submerged, stones look bluish-dark; when exposed, crisp dark charcoal basalt
+      const baseLum = wallSubmerged ? 26 * st.shade : 44 * st.shade;
+      const r = Math.round(baseLum * (wallSubmerged ? 0.65 : 1.0));
+      const g = Math.round(baseLum * (wallSubmerged ? 1.15 : 1.02));
+      const b = Math.round(baseLum * (wallSubmerged ? 1.45 : 1.08));
+      ctx.fillStyle = `rgb(${r},${g},${b})`;
+      ctx.beginPath();
+      ctx.ellipse(sx, sy, sr, sr * 0.78, st.rot, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // 4) Highlight active weir term (伸腳 or 滬房與滬門)
+    if (state.activeTerm === 'wing') {
+      highlightPoly(ctx, WEIR_LINES.upperWing.slice(0, 6), w, h, '#fbbf24');
+      highlightPoly(ctx, WEIR_LINES.lowerWing.slice(0, 4), w, h, '#fbbf24');
+    } else if (state.activeTerm === 'chamber') {
+      ctx.save();
+      const pulse = 0.22 + 0.12 * Math.sin(state.timeSec * 5);
+      ctx.fillStyle = `rgba(56, 189, 248, ${pulse})`;
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      ctx.ellipse(w * 0.72, h * 0.48, w * 0.16, h * 0.17, 0, 0, Math.PI * 2);
+      ctx.fill(); ctx.stroke();
+      ctx.beginPath();
+      ctx.ellipse(w * 0.44, h * 0.46, w * 0.12, h * 0.13, 0, 0, Math.PI * 2);
+      ctx.fill(); ctx.stroke();
+      ctx.restore();
+    }
+
+    // ---- E. Overlying Water Shimmer Veil (when submerged at High Tide) ----
+    if (submergeAlpha > 0.02) {
+      ctx.save();
+      ctx.fillStyle = `rgba(14, 145, 198, ${submergeAlpha * 0.34})`;
+      ctx.fillRect(0, 0, w, h);
+
+      // Sunlit surface waves drifting across
+      ctx.strokeStyle = `rgba(255, 255, 255, ${submergeAlpha * 0.32})`;
+      ctx.lineWidth = 1.5;
+      for (let i = 0; i < 8; i++) {
+        const y = ((i * h / 7) + state.timeSec * 14) % h;
+        ctx.beginPath();
+        for (let x = 0; x <= w; x += 28) {
+          const wy = y + Math.sin(x * 0.025 + state.timeSec * 2.5 + i) * 4;
+          if (x === 0) ctx.moveTo(x, wy);
+          else ctx.lineTo(x, wy);
+        }
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // ---- F. Status Overlay Banner (Top-Left inside Weir) ----
+    const badgeText = wallSubmerged
+      ? '🌊 石牆已淹沒：魚群順潮游入石滬'
+      : '🪨 石牆露出水面：魚群被困在雙心滬房內！';
+    const badgeBg = wallSubmerged ? 'rgba(14, 116, 144, 0.88)' : 'rgba(180, 83, 9, 0.90)';
+    drawCornerBadge(ctx, badgeText, 12, 12, badgeBg);
+
+    // ---- G. Structural Labels ----
+    if (state.showWeirLabels) {
+      drawPillLabel(ctx, '伸腳（引導魚群）', w * 0.19, h * 0.21,
+        state.activeTerm === 'wing' ? '#fef3c7' : 'rgba(255,255,255,0.9)', '#1e293b', state.activeTerm === 'wing');
+      drawPillLabel(ctx, '伸腳', w * 0.35, h * 0.84,
+        state.activeTerm === 'wing' ? '#fef3c7' : 'rgba(255,255,255,0.9)', '#1e293b', state.activeTerm === 'wing');
+      drawPillLabel(ctx, '外滬房', w * 0.45, h * 0.32,
+        state.activeTerm === 'chamber' ? '#e0f2fe' : 'rgba(255,255,255,0.9)', '#0369a1', state.activeTerm === 'chamber');
+      drawPillLabel(ctx, '內滬房（集魚區）', w * 0.74, h * 0.23,
+        state.activeTerm === 'chamber' ? '#e0f2fe' : 'rgba(255,255,255,0.9)', '#0369a1', state.activeTerm === 'chamber');
+      drawPillLabel(ctx, '滬門', w * 0.61, h * 0.47,
+        state.activeTerm === 'chamber' ? '#e0f2fe' : 'rgba(255,255,255,0.88)', '#0f766e', state.activeTerm === 'chamber');
+    }
+
+    ctx.restore();
+  }
+
+  function highlightPoly(ctx, pts, w, h, color) {
+    ctx.save();
+    ctx.beginPath();
+    pts.forEach(([nx, ny], i) => {
+      if (i === 0) ctx.moveTo(nx * w, ny * h);
+      else ctx.lineTo(nx * w, ny * h);
+    });
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 6;
+    ctx.lineCap = 'round';
+    ctx.shadowColor = color;
+    ctx.shadowBlur = 12;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawCornerBadge(ctx, text, x, y, bg) {
+    ctx.save();
+    ctx.font = '700 12.5px "Noto Sans TC", sans-serif';
+    const tw = ctx.measureText(text).width;
+    ctx.fillStyle = bg;
+    roundRect(ctx, x, y, tw + 20, 26, 8);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, x + 10, y + 13.5);
+    ctx.restore();
+  }
+
+  function lerpColor(hexA, hexB, t) {
+    const a = parseInt(hexA.slice(1), 16);
+    const b = parseInt(hexB.slice(1), 16);
+    const r = Math.round(((a >> 16) & 255) * (1 - t) + ((b >> 16) & 255) * t);
+    const g = Math.round(((a >> 8) & 255) * (1 - t) + ((b >> 8) & 255) * t);
+    const bl = Math.round((a & 255) * (1 - t) + (b & 255) * t);
+    return `rgb(${r},${g},${bl})`;
+  }
+
+  // =========================================================
+  // 8. Draw Bottom Mini Tide Sine Wave Chart
+  // =========================================================
+  function drawTideChart() {
+    const { w, h, dpr } = resizeCanvas(chartCanvas);
+    const ctx = chartCtx;
+    ctx.save();
+    ctx.scale(dpr, dpr);
+
+    ctx.clearRect(0, 0, w, h);
+    const padL = 16, padR = 16, padT = 16, padB = 18;
+    const cw = w - padL - padR;
+    const ch = h - padT - padB;
+    const midY = padT + ch / 2;
+    const amp = TIDE_MODES[state.tideMode].amp;
+
+    // Horizontal reference line (石牆高度 / 平均海面)
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(padL, midY);
+    ctx.lineTo(w - padR, midY);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Filled area under curve
+    ctx.beginPath();
+    for (let i = 0; i <= 100; i++) {
+      const p = i / 100;
+      const x = padL + p * cw;
+      const y = midY - Math.sin(p * Math.PI * 2) * (ch * 0.44 * amp);
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.lineTo(w - padR, h - padB);
+    ctx.lineTo(padL, h - padB);
+    ctx.closePath();
+    const g = ctx.createLinearGradient(0, padT, 0, h - padB);
+    g.addColorStop(0, 'rgba(2, 132, 199, 0.28)');
+    g.addColorStop(1, 'rgba(2, 132, 199, 0.02)');
+    ctx.fillStyle = g;
+    ctx.fill();
+
+    // Curve stroke
+    ctx.beginPath();
+    for (let i = 0; i <= 100; i++) {
+      const p = i / 100;
+      const x = padL + p * cw;
+      const y = midY - Math.sin(p * Math.PI * 2) * (ch * 0.44 * amp);
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.strokeStyle = '#0284c7';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+
+    // Key markers: 滿潮 (0.25) & 乾潮 (0.75)
+    ctx.font = '700 11px "Noto Sans TC", sans-serif';
+    ctx.textAlign = 'center';
+    const xHigh = padL + 0.25 * cw;
+    const yHigh = midY - (ch * 0.44 * amp);
+    ctx.fillStyle = '#be123c';
+    ctx.fillText('滿潮', xHigh, Math.max(11, yHigh - 6));
+
+    const xLow = padL + 0.75 * cw;
+    const yLow = midY + (ch * 0.44 * amp);
+    ctx.fillStyle = '#b45309';
+    ctx.fillText('乾潮', xLow, Math.min(h - 4, yLow + 13));
+
+    // Current position dot + vertical guide
+    const cx = padL + state.phase * cw;
+    const cy = midY - Math.sin(state.phase * Math.PI * 2) * (ch * 0.44 * amp);
+    ctx.strokeStyle = 'rgba(225, 29, 72, 0.45)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(cx, padT - 4);
+    ctx.lineTo(cx, h - padB + 4);
+    ctx.stroke();
+
+    ctx.fillStyle = '#e11d48';
+    ctx.beginPath();
+    ctx.arc(cx, cy, 5.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  // =========================================================
+  // 9. UI Sync & Event Wiring
+  // =========================================================
+  const tideStatusPill = document.getElementById('tideStatusPill');
+  const weirStatusPill = document.getElementById('weirStatusPill');
+  const tideCaption = document.getElementById('tideCaption');
+  const weirCaption = document.getElementById('weirCaption');
+  const timeReadout = document.getElementById('timeReadout');
+  const phaseSlider = document.getElementById('phaseSlider');
+  const playPauseBtn = document.getElementById('playPauseBtn');
+  const stageGrid = document.getElementById('stageGrid');
+
+  function syncUI() {
+    const info = getPhaseInfo();
+    tideStatusPill.textContent = info.name;
+    tideStatusPill.className = `status-pill ${info.cls}`;
+
+    if (info.key === 'high') {
+      weirStatusPill.textContent = '淹沒石牆・魚群覓食';
+      weirStatusPill.className = 'status-pill high';
+      tideCaption.innerHTML = '<strong>滿潮：</strong>海水到達最高點，潮間帶完全被海水覆蓋。';
+      weirCaption.innerHTML = '<strong>滿潮時：</strong>水位完全淹過玄武岩石牆，大量魚群游進雙心石滬內。';
+    } else if (info.key === 'low') {
+      weirStatusPill.textContent = '石牆露出・巡滬捕魚';
+      weirStatusPill.className = 'status-pill low';
+      tideCaption.innerHTML = '<strong>乾潮：</strong>海水退至最低點，潮間帶露出，螃蟹出來活動！';
+      weirCaption.innerHTML = '<strong>乾潮時：</strong>水面低於石牆，魚來不及游出就被困在石滬裡，漁民可進場捕撈。';
+    } else if (info.key === 'rising') {
+      weirStatusPill.textContent = '漲潮引魚・順伸腳入滬';
+      weirStatusPill.className = 'status-pill rising';
+      tideCaption.innerHTML = '<strong>漲潮：</strong>海水水位逐漸上升，魚群隨潮水向岸邊游動。';
+      weirCaption.innerHTML = '<strong>漲潮時：</strong>魚群沿著長長的「伸腳」石堤游進外滬房與內滬房。';
+    } else {
+      weirStatusPill.textContent = '退潮關門・魚群受困';
+      weirStatusPill.className = 'status-pill falling';
+      tideCaption.innerHTML = '<strong>退潮：</strong>海水水位逐漸下降，潮間帶開始慢慢露出水面。';
+      weirCaption.innerHTML = '<strong>退潮時：</strong>石牆漸漸高出水面，圓弧「滬門」擋住退路，魚群被困在滬房中。';
+    }
+
+    timeReadout.textContent = formatTideClock();
+    phaseSlider.value = Math.round(state.phase * 1000);
+  }
+
+  // View Switcher
+  document.querySelectorAll('.seg-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const v = btn.dataset.view;
+      stageGrid.classList.remove('single-tide', 'single-weir');
+      if (v === 'tide') stageGrid.classList.add('single-tide');
+      if (v === 'weir') stageGrid.classList.add('single-weir');
+    });
+  });
+
+  // Play / Pause
+  playPauseBtn.addEventListener('click', () => {
+    state.playing = !state.playing;
+    playPauseBtn.textContent = state.playing ? '⏸ 暫停動畫' : '▶ 播放動畫';
+  });
+
+  // Phase Jump Buttons
+  document.querySelectorAll('.phase-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.phase = parseFloat(btn.dataset.phase);
+      state.playing = false;
+      playPauseBtn.textContent = '▶ 播放動畫';
+      syncUI();
+    });
+  });
+
+  // Slider Scrub
+  phaseSlider.addEventListener('input', () => {
+    state.phase = parseInt(phaseSlider.value, 10) / 1000;
+    state.playing = false;
+    playPauseBtn.textContent = '▶ 播放動畫';
+    syncUI();
+  });
+
+  // Drag directly on the Tide Sine Wave Chart
+  let draggingChart = false;
+  function scrubFromChart(clientX) {
+    const rect = chartCanvas.getBoundingClientRect();
+    const pad = 16;
+    const frac = Math.max(0, Math.min(0.999, (clientX - rect.left - pad) / (rect.width - pad * 2)));
+    state.phase = frac;
+    state.playing = false;
+    playPauseBtn.textContent = '▶ 播放動畫';
+    syncUI();
+  }
+  chartCanvas.addEventListener('pointerdown', e => { draggingChart = true; scrubFromChart(e.clientX); });
+  window.addEventListener('pointermove', e => { if (draggingChart) scrubFromChart(e.clientX); });
+  window.addEventListener('pointerup', () => { draggingChart = false; });
+
+  // Speed & Tide Mode
+  document.getElementById('speedSelect').addEventListener('change', e => {
+    state.speed = parseFloat(e.target.value);
+  });
+  document.getElementById('tideModeSelect').addEventListener('change', e => {
+    state.tideMode = e.target.value;
+    syncUI();
+  });
+  document.getElementById('toggleTideLabels').addEventListener('change', e => {
+    state.showTideLabels = e.target.checked;
+  });
+  document.getElementById('toggleWeirLabels').addEventListener('change', e => {
+    state.showWeirLabels = e.target.checked;
+  });
+
+  // Term Pills
+  const termTitle = document.getElementById('termTitle');
+  const termDesc = document.getElementById('termDesc');
+  const termTip = document.getElementById('termTip');
+
+  document.querySelectorAll('.term-pill').forEach(pill => {
+    pill.addEventListener('click', () => {
+      const key = pill.dataset.term;
+      if (state.activeTerm === key) {
+        state.activeTerm = null;
+        pill.classList.remove('active');
+        return;
+      }
+      document.querySelectorAll('.term-pill').forEach(p => p.classList.remove('active'));
+      pill.classList.add('active');
+      state.activeTerm = key;
+      const t = TERMS[key];
+      termTitle.textContent = t.title;
+      termDesc.textContent = t.desc;
+      termTip.textContent = t.tip;
+    });
+  });
+
+  // =========================================================
+  // 10. Quick Quiz Modal (4 Junior High Exam Questions)
+  // =========================================================
+  const QUIZ_DATA = [
+    {
+      q: '1. 關於「潮差」的定義，下列敘述何者正確？',
+      opts: [
+        'A. 滿潮水位與乾潮水位的高度差',
+        'B. 漲潮時間與退潮時間的長度差',
+        'C. 一天內最高海浪與最低海浪的差距',
+        'D. 滿潮線到海岸森林頂端的距離'
+      ],
+      ans: 0,
+      exp: '正確答案是 A！潮差就是「滿潮水位」減去「乾潮水位」的高度差，大潮時潮差最大、小潮時潮差最小。'
+    },
+    {
+      q: '2. 澎湖七美「雙心石滬」主要是利用潮汐的哪種特性來捕魚？',
+      opts: [
+        'A. 乾潮時魚群游進石滬，滿潮時被困住',
+        'B. 漲潮時海水淹沒石牆讓魚群游入，退潮時水位低於石牆使魚群受困',
+        'C. 只有在小潮時才能捕魚，大潮時石牆會漂走',
+        'D. 利用石牆吸引海鳥把魚趕進岸上'
+      ],
+      ans: 1,
+      exp: '正確答案是 B！漲潮時海水淹沒石牆、魚群順著伸腳游入滬房；退潮時水面降低、石牆露出水面，魚群來不及游出就被困在石滬裡。'
+    },
+    {
+      q: '3. 如果今天上午 08:00 剛好是「滿潮」，請問下一次滿潮大約會出現在幾點？',
+      opts: [
+        'A. 今天下午 14:12',
+        'B. 今天晚上 20:00',
+        'C. 今天晚上 20:25',
+        'D. 明天上午 08:00'
+      ],
+      ans: 2,
+      exp: '正確答案是 C！相鄰兩次滿潮的間隔約為「12 小時 25 分」，因此 08:00 + 12 小時 25 分 ＝ 20:25。'
+    },
+    {
+      q: '4. 雙心石滬中，從主體向外延伸的長弧形石堤稱為「伸腳」，它的主要功能是什麼？',
+      opts: [
+        'A. 讓遊客走上去拍照打卡',
+        'B. 阻擋陽光照射，讓海水變冷',
+        'C. 利用魚類貼牆游動的習性，將廣大海域的魚群引導進滬房',
+        'D. 讓漁船直接停靠在石牆上面'
+      ],
+      ans: 2,
+      exp: '正確答案是 C！洄游性魚類遇到石牆會順著牆面游動，「伸腳」就像張開的雙臂，把魚群引導進雙心形狀的滬房陷阱中！'
+    }
+  ];
+
+  const quizModal = document.getElementById('quizModal');
+  const quizQuestion = document.getElementById('quizQuestion');
+  const quizOptions = document.getElementById('quizOptions');
+  const quizFeedback = document.getElementById('quizFeedback');
+  const quizProgress = document.getElementById('quizProgress');
+  const nextQuizBtn = document.getElementById('nextQuizBtn');
+  let quizIdx = 0, quizScore = 0;
+
+  function renderQuiz() {
+    const item = QUIZ_DATA[quizIdx];
+    quizQuestion.textContent = item.q;
+    quizProgress.textContent = `第 ${quizIdx + 1} / ${QUIZ_DATA.length} 題（已答對 ${quizScore} 題）`;
+    quizFeedback.className = 'quiz-feedback';
+    quizFeedback.textContent = '';
+    nextQuizBtn.style.display = 'none';
+    quizOptions.innerHTML = '';
+
+    item.opts.forEach((optText, i) => {
+      const btn = document.createElement('button');
+      btn.className = 'quiz-opt';
+      btn.textContent = optText;
+      btn.addEventListener('click', () => {
+        const allBtns = quizOptions.querySelectorAll('.quiz-opt');
+        allBtns.forEach(b => b.disabled = true);
+        if (i === item.ans) {
+          btn.classList.add('correct');
+          quizScore++;
+          quizFeedback.textContent = '✅ 答對了！' + item.exp;
+        } else {
+          btn.classList.add('wrong');
+          allBtns[item.ans].classList.add('correct');
+          quizFeedback.textContent = '❌ 再想想喔！' + item.exp;
+        }
+        quizFeedback.classList.add('show');
+        quizProgress.textContent = `第 ${quizIdx + 1} / ${QUIZ_DATA.length} 題（已答對 ${quizScore} 題）`;
+        nextQuizBtn.textContent = quizIdx < QUIZ_DATA.length - 1 ? '下一題 →' : '重新測驗 ↻';
+        nextQuizBtn.style.display = 'inline-flex';
+      });
+      quizOptions.appendChild(btn);
+    });
+  }
+
+  document.getElementById('openQuizBtn').addEventListener('click', () => {
+    quizIdx = 0; quizScore = 0;
+    renderQuiz();
+    quizModal.classList.add('open');
+  });
+  document.getElementById('closeQuizBtn').addEventListener('click', () => {
+    quizModal.classList.remove('open');
+  });
+  quizModal.addEventListener('click', e => {
+    if (e.target === quizModal) quizModal.classList.remove('open');
+  });
+  nextQuizBtn.addEventListener('click', () => {
+    if (quizIdx < QUIZ_DATA.length - 1) {
+      quizIdx++;
+    } else {
+      quizIdx = 0; quizScore = 0;
+    }
+    renderQuiz();
+  });
+
+  // =========================================================
+  // 11. Main 60fps Animation Loop
+  // =========================================================
+  function loop(ts) {
+    const dt = Math.min(0.05, (ts - state.lastTs) / 1000);
+    state.lastTs = ts;
+    state.timeSec += dt;
+
+    if (state.playing) {
+      // Full cycle in ~16 seconds at 1x speed
+      state.phase = (state.phase + dt * 0.062 * state.speed) % 1;
+      syncUI();
+    }
+
+    updateWeirFish(dt);
+    drawTideSection();
+    drawWeirScene();
+    drawTideChart();
+
+    requestAnimationFrame(loop);
+  }
+
+  syncUI();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
